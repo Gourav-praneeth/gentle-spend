@@ -39,3 +39,31 @@ export async function updateSettings(changes: Partial<AppSettings>) {
   if (!current) return
   await db.settings.put({ ...current, ...changes, updatedAt: new Date().toISOString() })
 }
+
+export async function saveTransaction(input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'> & { id?: string; createdAt?: string }) {
+  const now = new Date().toISOString()
+  const item: Transaction = { ...input, id: input.id ?? crypto.randomUUID(), createdAt: input.createdAt ?? now, updatedAt: now }
+  await db.transaction('rw', [db.transactions, db.settings], async () => {
+    await db.transactions.put(item)
+    const settings = await db.settings.get('profile')
+    if (settings) {
+      const recentCategoryIds = [item.categoryId, ...settings.recentCategoryIds.filter((id) => id !== item.categoryId)].slice(0, 4)
+      await db.settings.put({ ...settings, recentCategoryIds, updatedAt: now })
+    }
+  })
+  return item
+}
+
+export async function softDeleteTransaction(id: string) {
+  const item = await db.transactions.get(id)
+  if (!item) return
+  const now = new Date().toISOString()
+  await db.transactions.put({ ...item, deletedAt: now, updatedAt: now })
+}
+
+export async function restoreTransaction(id: string) {
+  const item = await db.transactions.get(id)
+  if (!item) return
+  const active = { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() }
+  await db.transactions.put(active)
+}
