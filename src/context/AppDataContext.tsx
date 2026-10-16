@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { loadSnapshot, type AppSnapshot } from '../lib/repository'
+import { loadSnapshot, materializeDueRecurring, type AppSnapshot } from '../lib/repository'
 
 interface AppDataValue extends AppSnapshot {
   loading: boolean
@@ -13,6 +13,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<AppSnapshot>(initial)
   const [loading, setLoading] = useState(true)
   const refresh = useCallback(async () => {
+    await materializeDueRecurring()
     const next = await loadSnapshot()
     setSnapshot(next)
     setLoading(false)

@@ -1,6 +1,7 @@
 import { db } from './db'
 import { makeDefaultCategories } from './defaults'
 import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
+import { advanceRecurringDate, dueDates } from './recurring'
 
 export interface AppSnapshot {
   settings?: AppSettings
@@ -71,4 +72,39 @@ export async function restoreTransaction(id: string) {
 export async function saveCategoryBudget(categoryId: string, month: string, limitMinor: number) {
   const id = `${month}:${categoryId}`
   await db.budgets.put({ id, categoryId, month, limitMinor, updatedAt: new Date().toISOString() })
+}
+
+export async function saveRecurringRule(input: Omit<RecurringRule, 'id' | 'updatedAt' | 'nextDueDate'> & { id?: string; nextDueDate?: string }) {
+  const now = new Date().toISOString()
+  const rule: RecurringRule = { ...input, id: input.id ?? crypto.randomUUID(), nextDueDate: input.nextDueDate ?? input.startDate, updatedAt: now }
+  await db.recurring.put(rule)
+  return rule
+}
+
+export async function toggleRecurringRule(id: string, paused: boolean) {
+  const rule = await db.recurring.get(id)
+  if (rule) await db.recurring.put({ ...rule, paused, updatedAt: new Date().toISOString() })
+}
+
+export async function deleteRecurringRule(id: string) {
+  const rule = await db.recurring.get(id)
+  if (rule) { const now = new Date().toISOString(); await db.recurring.put({ ...rule, deletedAt: now, updatedAt: now }) }
+}
+
+export async function materializeDueRecurring(today = new Date().toISOString().slice(0, 10)) {
+  const rules = (await db.recurring.toArray()).filter((rule) => !rule.deletedAt && !rule.paused)
+  for (const rule of rules) {
+    const dates = dueDates(rule.nextDueDate, rule.frequency, today, rule.endDate)
+    if (!dates.length) continue
+    await db.transaction('rw', [db.transactions, db.recurring], async () => {
+      for (const date of dates) {
+        const occurrence = `${rule.id}:${date}`
+        if (await db.transactions.where('recurrenceOccurrence').equals(occurrence).first()) continue
+        const now = new Date().toISOString()
+        await db.transactions.put({ id: crypto.randomUUID(), type: rule.type, amountMinor: rule.amountMinor, currency: rule.currency, categoryId: rule.categoryId, merchant: rule.merchant, note: rule.note, occurredAt: new Date(`${date}T12:00:00`).toISOString(), recurrenceId: rule.id, recurrenceOccurrence: occurrence, createdAt: now, updatedAt: now })
+      }
+      const last = dates[dates.length - 1]
+      await db.recurring.put({ ...rule, nextDueDate: advanceRecurringDate(last, rule.frequency), updatedAt: new Date().toISOString() })
+    })
+  }
 }
