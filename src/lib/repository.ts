@@ -67,3 +67,8 @@ export async function restoreTransaction(id: string) {
   const active = { ...item, deletedAt: undefined, updatedAt: new Date().toISOString() }
   await db.transactions.put(active)
 }
+
+export async function saveCategoryBudget(categoryId: string, month: string, limitMinor: number) {
+  const id = `${month}:${categoryId}`
+  await db.budgets.put({ id, categoryId, month, limitMinor, updatedAt: new Date().toISOString() })
+}

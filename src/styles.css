@@ -124,6 +124,32 @@ label small { color: var(--muted); font-weight: 500; }
 .fab { display: none; }
 .undo-toast { position: fixed; z-index: 100; right: 24px; bottom: 24px; padding: 12px 14px; display: flex; align-items: center; gap: 16px; border-radius: 14px; color: white; background: #20382f; box-shadow: 0 14px 40px rgba(20,30,25,.28); }
 .undo-toast button { border: 0; color: #f5c787; background: transparent; font-weight: 750; }
+.budget-overview { padding: 28px 32px; display: flex; align-items: center; justify-content: space-between; border-radius: 24px; color: white; background: linear-gradient(135deg, #234c3e, #39765f); }
+.budget-overview > div:first-child > span, .budget-overview > div:first-child > strong { display: block; }
+.budget-overview > div:first-child > span { color: #c8dad2; font-size: 13px; }
+.budget-overview > div:first-child > strong { margin: 7px 0 10px; font-size: 38px; letter-spacing: -.04em; }
+.budget-overview .text-button { padding: 0; display: flex; align-items: center; gap: 6px; color: #f4d1a1; }
+.budget-ring { width: 112px; height: 112px; display: grid; place-content: center; text-align: center; border-radius: 50%; background: conic-gradient(#f1bd78 var(--progress), rgba(255,255,255,.16) 0); box-shadow: inset 0 0 0 12px transparent; position: relative; }
+.budget-ring::after { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: #32614f; }
+.budget-ring span, .budget-ring small { position: relative; z-index: 1; }
+.budget-ring span { font-size: 22px; font-weight: 800; }
+.budget-ring small { color: #c8dad2; }
+.inline-edit { margin-top: 10px; display: flex; gap: 8px; }
+.inline-edit input { width: 160px; }
+.section-copy { margin: -6px 0 20px; color: var(--muted); font-size: 13px; }
+.budget-list { display: grid; }
+.budget-list article { min-height: 82px; display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 13px; border-bottom: 1px solid #efede7; }
+.budget-list article:last-child { border-bottom: 0; }
+.budget-list article > div > strong, .budget-list article > div > span { display: block; }
+.budget-list article > div > span { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.progress-root { width: min(340px, 100%); height: 5px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: #e9e8e2; }
+.progress-indicator { width: 100%; height: 100%; background: #5a9475; transition: transform .3s ease; }
+.progress-indicator.over { background: #c16a59; }
+.small-action { padding: 8px 10px; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 9px; color: var(--green); background: transparent; font-size: 12px; font-weight: 700; }
+.small-action:hover { background: var(--green-soft); }
+.category-budget-edit { display: flex; gap: 6px; }
+.category-budget-edit input { width: 110px; min-height: 40px; }
+.category-budget-edit .button { min-height: 40px; padding: 8px 11px; }
 @keyframes fade-in { from { opacity: 0 } }
 .empty-card { margin-top: 22px; padding: 48px 24px; text-align: center; border: 1px solid var(--line); border-radius: 24px; background: var(--paper); }
 .empty-icon { width: 48px; height: 48px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 16px; color: var(--green); background: var(--green-soft); }
@@ -151,6 +177,12 @@ label small { color: var(--muted); font-weight: 500; }
   .form-grid { grid-template-columns: 1fr; }
   .fab { position: fixed; z-index: 25; right: 20px; bottom: calc(76px + env(safe-area-inset-bottom)); width: 54px; height: 54px; display: grid; place-items: center; border: 0; border-radius: 18px; color: white; background: var(--green); box-shadow: 0 10px 28px rgba(37,95,75,.35); }
   .undo-toast { right: 14px; left: 14px; bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .budget-overview { padding: 24px; }
+  .budget-ring { width: 96px; height: 96px; }
+  .budget-list article { grid-template-columns: 40px 1fr auto; }
+  .small-action span { display: none; }
+  .category-budget-edit { align-items: end; flex-direction: column; }
+  .category-budget-edit input { width: 85px; }
   .mobile-nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; justify-content: space-around; padding: 9px 4px max(9px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,254,250,.94); backdrop-filter: blur(18px); }
   .mobile-nav button { min-width: 56px; min-height: 52px; display: grid; place-items: center; gap: 3px; border: 0; color: var(--muted); background: transparent; font-size: 10px; }
   .mobile-nav button.active { color: var(--green); }

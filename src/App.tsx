@@ -4,6 +4,7 @@ import { useAppData } from './context/AppDataContext'
 import { Onboarding } from './components/Onboarding'
 import { TransactionDialog } from './components/TransactionDialog'
 import { TransactionList } from './components/TransactionList'
+import { BudgetPage } from './components/BudgetPage'
 import { formatMoney, safeToSpend } from './lib/money'
 import { restoreTransaction, softDeleteTransaction } from './lib/repository'
 import type { Transaction } from './lib/types'
@@ -12,7 +13,7 @@ type Page = 'Home' | 'Activity' | 'Budgets' | 'Insights' | 'Settings'
 const nav = [{ label: 'Home', icon: Home }, { label: 'Activity', icon: CreditCard }, { label: 'Budgets', icon: Target }, { label: 'Insights', icon: BarChart3 }, { label: 'Settings', icon: Settings }] as const
 
 export default function App() {
-  const { settings, categories, transactions, loading, refresh } = useAppData()
+  const { settings, categories, transactions, budgets, loading, refresh } = useAppData()
   const [page, setPage] = useState<Page>('Home')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Transaction>()
@@ -38,7 +39,8 @@ export default function App() {
     <main className="main-content">
       {page === 'Home' && <><header className="page-header"><div><p className="eyebrow">{new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date())}</p><h1>Your month, at a glance</h1></div><span className="status-pill"><i /> Saved on this device</span></header><section className={remaining < 0 ? 'hero-card negative' : 'hero-card'}><div><p>Safe to spend</p><strong>{formatMoney(remaining, settings.currency)}</strong><span>{remaining >= 0 ? 'Available for the rest of this month.' : 'You’re over your plan. A small reset can help.'}</span></div><button onClick={startAdd} type="button"><Plus size={18} /> Add expense</button></section><section className="stat-grid"><article><span>Spent this month</span><strong>{formatMoney(spent, settings.currency)}</strong><small>of {formatMoney(settings.monthlyLimitMinor, settings.currency)}</small></article><article><span>Income</span><strong>{formatMoney(income, settings.currency)}</strong><small>this month</small></article><article><span>Net cash flow</span><strong className={income - spent < 0 ? 'negative-text' : ''}>{formatMoney(income - spent, settings.currency)}</strong><small>income minus spending</small></article></section><section className="panel"><div className="section-heading"><div><p className="eyebrow">Latest activity</p><h2>Recent transactions</h2></div><button className="text-button" onClick={() => setPage('Activity')} type="button">See all</button></div><TransactionList transactions={transactions.slice(0, 5)} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
       {page === 'Activity' && <><header className="page-header"><div><p className="eyebrow">Every entry</p><h1>Activity</h1></div><button className="button primary desktop-action" onClick={startAdd} type="button"><Plus size={18} /> Add transaction</button></header><div className="filter-bar"><label className="search-box"><Search size={18} /><input aria-label="Search transactions" placeholder="Search merchant or note" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="Filter by type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></div><section className="panel"><TransactionList transactions={filtered} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
-      {(page === 'Budgets' || page === 'Insights' || page === 'Settings') && <section className="empty-card"><span className="empty-icon">{page === 'Budgets' ? <Target /> : page === 'Insights' ? <BarChart3 /> : <Settings />}</span><h1>{page}</h1><p>This part of your pocket is getting its finishing touches.</p></section>}
+      {page === 'Budgets' && <BudgetPage settings={settings} categories={categories} budgets={budgets} transactions={transactions} onChanged={refresh} />}
+      {(page === 'Insights' || page === 'Settings') && <section className="empty-card"><span className="empty-icon">{page === 'Insights' ? <BarChart3 /> : <Settings />}</span><h1>{page}</h1><p>This part of your pocket is getting its finishing touches.</p></section>}
     </main>
     <button className="fab" aria-label="Add transaction" onClick={startAdd} type="button"><Plus /></button>
     <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(({ label, icon: Icon }) => <button className={page === label ? 'active' : ''} key={label} onClick={() => setPage(label)} type="button"><Icon size={20} /><span>{label}</span></button>)}</nav>
