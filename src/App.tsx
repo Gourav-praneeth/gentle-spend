@@ -1,4 +1,6 @@
 import { BarChart3, CreditCard, Home, Settings, Target, WalletCards } from 'lucide-react'
+import { useAppData } from './context/AppDataContext'
+import { Onboarding } from './components/Onboarding'
 
 const nav = [
   { label: 'Home', icon: Home },
@@ -9,6 +11,9 @@ const nav = [
 ]
 
 export default function App() {
+  const { settings, loading, refresh } = useAppData()
+  if (loading) return <div className="splash"><span className="brand-mark"><WalletCards /></span><p>Loading your pocket…</p></div>
+  if (!settings?.onboardingComplete) return <Onboarding onComplete={refresh} />
   return (
     <div className="app-shell">
       <aside className="sidebar">

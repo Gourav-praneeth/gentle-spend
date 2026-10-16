@@ -1,11 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import App from './App'
+import { AppDataProvider } from './context/AppDataContext'
+import { db } from './lib/db'
 
 describe('app shell', () => {
-  it('shows the primary calm-start experience', () => {
-    render(<App />)
-    expect(screen.getByRole('heading', { name: /good morning/i })).toBeInTheDocument()
-    expect(screen.getByText(/safe to spend/i)).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /start setup/i })).toHaveLength(1)
+  beforeEach(async () => { await db.delete(); await db.open() })
+  afterAll(async () => { await db.delete() })
+
+  it('starts with lightweight onboarding', async () => {
+    render(<AppDataProvider><App /></AppDataProvider>)
+    expect(await screen.findByRole('heading', { name: /make spending feel lighter/i })).toBeInTheDocument()
+    expect(screen.getByLabelText(/primary currency/i)).toHaveValue('USD')
   })
 })
