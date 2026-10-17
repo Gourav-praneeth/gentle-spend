@@ -1,5 +1,5 @@
 import { BarChart3, CreditCard, Home, Plus, Search, Settings, Target, WalletCards } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAppData } from './context/AppDataContext'
 import { Onboarding } from './components/Onboarding'
 import { TransactionDialog } from './components/TransactionDialog'
@@ -7,6 +7,7 @@ import { TransactionList } from './components/TransactionList'
 import { BudgetPage } from './components/BudgetPage'
 import { RecurringPanel } from './components/RecurringPanel'
 import { InsightsPage } from './components/InsightsPage'
+import { SettingsPage } from './components/SettingsPage'
 import { formatMoney, safeToSpend } from './lib/money'
 import { restoreTransaction, softDeleteTransaction } from './lib/repository'
 import type { Transaction } from './lib/types'
@@ -28,6 +29,11 @@ export default function App() {
   const income = monthTransactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amountMinor, 0)
   const filtered = useMemo(() => transactions.filter((item) => `${item.merchant} ${item.note}`.toLowerCase().includes(search.toLowerCase()) && (typeFilter === 'all' || item.type === typeFilter)), [transactions, search, typeFilter])
 
+  useEffect(() => {
+    if (!settings || settings.theme === 'system') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = settings.theme
+  }, [settings])
+
   if (loading) return <div className="splash"><span className="brand-mark"><WalletCards /></span><p>Loading your pocket…</p></div>
   if (!settings?.onboardingComplete) return <Onboarding onComplete={refresh} />
   const remaining = safeToSpend(settings.monthlyLimitMinor, spent)
@@ -43,7 +49,7 @@ export default function App() {
       {page === 'Activity' && <><header className="page-header"><div><p className="eyebrow">Every entry</p><h1>Activity</h1></div><button className="button primary desktop-action" onClick={startAdd} type="button"><Plus size={18} /> Add transaction</button></header><RecurringPanel rules={recurring} categories={categories} currency={settings.currency} onChanged={refresh} /><div className="filter-bar"><label className="search-box"><Search size={18} /><input aria-label="Search transactions" placeholder="Search merchant or note" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="Filter by type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></div><section className="panel"><TransactionList transactions={filtered} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
       {page === 'Budgets' && <BudgetPage settings={settings} categories={categories} budgets={budgets} transactions={transactions} onChanged={refresh} />}
       {page === 'Insights' && <InsightsPage settings={settings} categories={categories} transactions={transactions} />}
-      {page === 'Settings' && <section className="empty-card"><span className="empty-icon"><Settings /></span><h1>{page}</h1><p>This part of your pocket is getting its finishing touches.</p></section>}
+      {page === 'Settings' && <SettingsPage settings={settings} onChanged={refresh} />}
     </main>
     <button className="fab" aria-label="Add transaction" onClick={startAdd} type="button"><Plus /></button>
     <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(({ label, icon: Icon }) => <button className={page === label ? 'active' : ''} key={label} onClick={() => setPage(label)} type="button"><Icon size={20} /><span>{label}</span></button>)}</nav>
