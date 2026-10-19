@@ -18,9 +18,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setSnapshot(next)
     setLoading(false)
   }, [])
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+    window.addEventListener('online', refresh)
+    return () => window.removeEventListener('online', refresh)
+  }, [refresh])
   const value = useMemo(() => ({ ...snapshot, loading, refresh }), [snapshot, loading, refresh])
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAppData() { return useContext(AppDataContext) }

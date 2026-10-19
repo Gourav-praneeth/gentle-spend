@@ -1,0 +1,47 @@
+# GentleSpend
+
+A calm, local-first expense tracker for the web and mobile home screen. GentleSpend works without an account, remains usable offline, and can optionally sync through a user's Google account.
+
+## Features
+
+- Fast expense and income entry with editable history, search, filters, soft-delete, and undo
+- Overall monthly plan, safe-to-spend, and optional category guardrails
+- Weekly, monthly, and yearly recurring transactions generated idempotently on app open
+- Six-month cash-flow insights, category breakdowns, and portable CSV export
+- Installable responsive PWA with IndexedDB persistence, dark mode, and offline app shell
+- Optional Google authentication and Supabase sync with row-level security
+
+## Run locally
+
+Requirements: Node.js 22 or 24 LTS and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+No cloud credentials are needed for local-only use. To enable sync, copy `.env.example` to `.env.local`, add the Supabase project URL and anonymous key, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) in the Supabase SQL editor, enable Google under Authentication → Providers, and add the local and deployed URLs to the authentication redirect allowlist.
+
+Only the anonymous browser key belongs in the client. Never expose a Supabase service-role key.
+
+## Quality checks
+
+```bash
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm run test:e2e
+```
+
+Unit and integration tests cover money arithmetic, budgets, local persistence, recurring dates, CSV escaping, and synchronization conflicts. Playwright verifies onboarding, transaction entry, and responsive navigation on phone and desktop profiles.
+
+## Deploy for free
+
+Create a Cloudflare Pages project from this repository using `npm run build` and `dist` as the output directory. Add the two `VITE_SUPABASE_*` environment variables only if cloud sync is enabled. The included `_redirects` file supports client-side navigation, while the generated service worker and manifest provide installation and offline loading.
+
+Free-tier quotas and provider terms can change. Review Cloudflare Pages and Supabase usage before a public launch and add monitoring before scaling beyond an MVP.
+
+## Data model and privacy
+
+Money is stored as integer minor units. IndexedDB is the immediate source for the UI. Cloud records use UUIDs generated on-device, per-user RLS policies, update timestamps, tombstones, and latest-write-wins conflict handling. GentleSpend never stores bank credentials, card data, or OAuth access tokens in application tables.

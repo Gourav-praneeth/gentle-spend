@@ -42,6 +42,7 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(37,95,75,.25); outline-offset: 2px; }
 .splash { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; color: var(--muted); }
+.page-loading { padding: 80px 20px; text-align: center; color: var(--muted); }
 .onboarding { min-height: 100vh; padding: 28px; display: grid; place-items: center; background: radial-gradient(circle at 15% 15%, #e4eddf, transparent 32%), radial-gradient(circle at 90% 85%, #f4dfbd, transparent 28%), #f7f5f0; }
 .onboarding-card { width: min(100%, 680px); min-height: 620px; padding: clamp(28px, 6vw, 58px); display: flex; flex-direction: column; border: 1px solid rgba(255,255,255,.9); border-radius: 32px; background: rgba(255,254,250,.88); box-shadow: 0 30px 80px rgba(40,58,49,.13); backdrop-filter: blur(20px); }
 .onboarding-brand { display: flex; align-items: center; gap: 10px; font-weight: 750; }
@@ -64,6 +65,7 @@ input, select, textarea { width: 100%; min-height: 48px; padding: 11px 13px; bor
 .button.primary { color: white; background: var(--green); }
 .button.primary:hover { background: #1d503f; }
 .button.ghost { color: var(--muted); background: transparent; }
+.button.demo-button { margin-right: auto; color: var(--green); border: 1px solid #b8cec0; background: #edf5ef; }
 .button:disabled { opacity: .5; cursor: not-allowed; }
 .app-shell { min-height: 100vh; }
 .sidebar { position: fixed; inset: 0 auto 0 0; width: 240px; padding: 28px 20px; border-right: 1px solid var(--line); background: rgba(255,254,250,.82); backdrop-filter: blur(16px); display: flex; flex-direction: column; z-index: 10; }

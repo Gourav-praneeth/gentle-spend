@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
-        name: 'Pocket Pulse',
-        short_name: 'Pocket Pulse',
+        name: 'GentleSpend',
+        short_name: 'GentleSpend',
         description: 'A calm, private expense tracker.',
         theme_color: '#f7f5f0',
         background_color: '#f7f5f0',
@@ -31,5 +31,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: true,
+    exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
   },
 })
