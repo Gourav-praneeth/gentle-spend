@@ -40,6 +40,8 @@ Unit and integration tests cover money arithmetic, budgets, local persistence, r
 
 Create a Cloudflare Pages project from this repository using `npm run build` and `dist` as the output directory. Add the two `VITE_SUPABASE_*` environment variables only if cloud sync is enabled. The included `_redirects` file supports client-side navigation, while the generated service worker and manifest provide installation and offline loading.
 
+The included GitHub Actions workflow also deploys `main` to GitHub Pages. It builds with `/gentle-spend/` as the base path while local development and future hosts such as Vercel continue to use `/`. Add the optional Supabase values as GitHub Actions repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+
 Free-tier quotas and provider terms can change. Review Cloudflare Pages and Supabase usage before a public launch and add monitoring before scaling beyond an MVP.
 
 ## Data model and privacy
