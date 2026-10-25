@@ -20,9 +20,9 @@ npm install
 npm run dev
 ```
 
-No cloud credentials are needed for local-only use. To enable sync, copy `.env.example` to `.env.local`, add the Supabase project URL and anonymous key, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) in the Supabase SQL editor, enable Google under Authentication → Providers, and add the local and deployed URLs to the authentication redirect allowlist.
+No cloud credentials are needed for local-only use. To enable sync, copy `.env.example` to `.env.local`, add the Supabase project URL and publishable key, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) in the Supabase SQL editor, enable Google under Authentication → Providers, and add the local and deployed URLs to the authentication redirect allowlist.
 
-Only the anonymous browser key belongs in the client. Never expose a Supabase service-role key.
+Only the publishable browser key belongs in the client. Never expose a Supabase secret or service-role key.
 
 ## Quality checks
 
@@ -40,7 +40,7 @@ Unit and integration tests cover money arithmetic, budgets, local persistence, r
 
 Create a Cloudflare Pages project from this repository using `npm run build` and `dist` as the output directory. Add the two `VITE_SUPABASE_*` environment variables only if cloud sync is enabled. The included `_redirects` file supports client-side navigation, while the generated service worker and manifest provide installation and offline loading.
 
-The included GitHub Actions workflow also deploys `main` to GitHub Pages. It builds with `/gentle-spend/` as the base path while local development and future hosts such as Vercel continue to use `/`. Add the optional Supabase values as GitHub Actions repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+The included GitHub Actions workflow also deploys `main` to GitHub Pages. It builds with `/gentle-spend/` as the base path while local development and future hosts such as Vercel continue to use `/`. Add the optional Supabase values as GitHub Actions repository variables named `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 Free-tier quotas and provider terms can change. Review Cloudflare Pages and Supabase usage before a public launch and add monitoring before scaling beyond an MVP.
 
