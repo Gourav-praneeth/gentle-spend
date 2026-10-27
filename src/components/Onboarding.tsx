@@ -3,7 +3,6 @@ import { Check, ChevronRight, WalletCards } from 'lucide-react'
 import { defaultExpenseNames } from '../lib/defaults'
 import { finishOnboarding } from '../lib/repository'
 import { toMinorUnits } from '../lib/money'
-import { seedDemoData } from '../lib/demo'
 
 const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY']
 
@@ -17,12 +16,6 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
   async function finish() {
     setSaving(true)
     await finishOnboarding(currency, toMinorUnits(limit), selected)
-    await onComplete()
-  }
-
-  async function exploreDemo() {
-    setSaving(true)
-    await seedDemoData()
     await onComplete()
   }
 
@@ -55,7 +48,6 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
           })}</div>
         </section>}
         <div className="onboarding-actions">
-          {step === 0 && <button className="button demo-button" disabled={saving} onClick={() => void exploreDemo()} type="button">Explore with demo data</button>}
           {step > 0 && <button className="button ghost" onClick={() => setStep(step - 1)} type="button">Back</button>}
           <button className="button primary" disabled={(step === 1 && toMinorUnits(limit) <= 0) || (step === 2 && selected.length === 0) || saving} onClick={() => step < 2 ? setStep(step + 1) : void finish()} type="button">
             {step === 2 ? (saving ? 'Setting up…' : 'Start tracking') : <>Continue <ChevronRight size={18} /></>}

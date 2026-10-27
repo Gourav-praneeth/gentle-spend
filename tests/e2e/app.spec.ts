@@ -8,6 +8,7 @@ async function onboard(page: Page) {
   await page.getByRole('button', { name: /continue/i }).click()
   await page.getByRole('button', { name: /start tracking/i }).click()
   await expect(page.getByRole('heading', { name: /your month, at a glance/i })).toBeVisible()
+  await expect(page.getByText('No transactions here yet.')).toBeVisible()
 }
 
 test('onboards and records an expense', async ({ page }) => {
