@@ -2,6 +2,8 @@
 
 A calm, local-first expense tracker for the web and mobile home screen. GentleSpend works without an account, remains usable offline, and can optionally sync through a user's Google account.
 
+See the [product roadmap](ROADMAP.md) for shipped features, upcoming work, discussed ideas, and deferred scope.
+
 ## Features
 
 - Fast expense and income entry with editable history, search, filters, soft-delete, and undo

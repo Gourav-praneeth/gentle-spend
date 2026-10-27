@@ -1,0 +1,145 @@
+# GentleSpend Roadmap
+
+This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
+
+Last updated: October 27, 2026
+
+## Status legend
+
+- ✅ Shipped: implemented, tested, committed, and available in the hosted app.
+- 🧪 Validate: implemented, but still needs broader real-world or production validation.
+- 🔜 Next: accepted for an upcoming implementation cycle.
+- 💭 Discussed: captured for evaluation; scope and priority are not yet committed.
+- 🧊 Deferred: intentionally outside the MVP.
+
+## Product principles
+
+- Keep daily expense entry calm, fast, and mobile-first.
+- Show a clear monthly safe-to-spend amount without judgmental language.
+- Work locally and offline without requiring an account.
+- Keep Google sign-in optional and use it only for backup and cross-device sync.
+- Use free hosting and free-tier services unless a paid service is explicitly approved.
+- Store money in integer minor units and use one profile currency during the MVP.
+- New workspaces start empty: no demo transactions, budgets, or recurring entries.
+- Add tests with every feature, run the full quality suite, and make a focused Git commit only after checks pass.
+
+## MVP progress
+
+### Foundation and experience
+
+- ✅ React, TypeScript, Vite, and responsive PWA foundation.
+- ✅ Mobile bottom navigation and desktop sidebar navigation.
+- ✅ Warm visual system, accessible touch targets, responsive layouts, and dark mode.
+- ✅ IndexedDB local persistence and offline app shell.
+- ✅ Installable web manifest and service worker.
+- ✅ Empty first-use experience with no prefilled financial records.
+- ✅ GitHub Pages deployment at <https://gourav-praneeth.github.io/gentle-spend/>.
+- ✅ GitHub Actions build-and-deploy workflow.
+- ✅ Playwright coverage at phone and desktop viewports.
+
+### Onboarding and settings
+
+- ✅ Currency selection.
+- ✅ Starting monthly spending plan.
+- ✅ Preferred starting category selection.
+- ✅ Appearance settings for system, light, and dark themes.
+- 💭 Category creation, renaming, archiving, and color/icon customization after onboarding.
+- 💭 Safe “start fresh” control for deleting an existing user's local and synchronized data.
+
+### Transactions and activity
+
+- ✅ Expense and income creation.
+- ✅ Amount, category, date, merchant/title, and optional note fields.
+- ✅ Transaction editing and soft deletion with undo.
+- ✅ Activity history grouped by date.
+- ✅ Search and transaction-type filters.
+- 🔜 Date-range and category filters.
+- ✅ Recently used categories for faster entry.
+- 🔜 Quick-add templates for frequently repeated expenses.
+- 💭 Home-screen shortcut or install action that opens directly into quick add.
+
+### Budgets and dashboard
+
+- ✅ Overall calendar-month spending plan.
+- ✅ Safe-to-spend calculation based on the overall plan and current-month expenses.
+- ✅ Current spending, income, and net cash flow summaries.
+- ✅ Optional advisory category limits.
+- ✅ Category progress and recent transaction summaries.
+
+### Recurring transactions
+
+- ✅ Weekly, monthly, and yearly recurring income or expenses.
+- ✅ Start date, optional end date, pause, edit, and delete behavior.
+- ✅ Deterministic, idempotent occurrence generation when the app opens.
+- 🧪 Validate longer-term behavior across missed periods, timezone changes, and offline recovery.
+
+### Insights and portability
+
+- ✅ Six-month cash-flow comparison.
+- ✅ Category spending breakdown.
+- ✅ Budget-versus-actual progress.
+- ✅ CSV export with transaction and recurrence information.
+- 💭 Additional insight ranges and user-selectable reporting periods.
+
+### Authentication and synchronization
+
+- ✅ Optional Google authentication through Supabase.
+- ✅ PKCE OAuth flow with the full GitHub Pages callback path.
+- ✅ Anonymous local records retain their UUIDs when synchronized.
+- ✅ Per-user row-level security migration.
+- ✅ Updated timestamps, deletion tombstones, and latest-write-wins conflict handling.
+- ✅ Local, offline, syncing, synced, and failed states with manual retry.
+- 🧪 Validate account migration and multi-device conflict behavior with production Supabase accounts.
+- 🧪 Expand integration and Playwright coverage for live authentication, offline mutations, retry, and recovery.
+
+## Upcoming implementation order
+
+1. Validate Google sign-in, first sync, sign-out, and sign-in recovery against the production Supabase project.
+2. Add automated coverage for authentication callbacks and anonymous-to-account synchronization boundaries.
+3. Add quick-add templates for common expenses without silently categorizing transactions.
+4. Add category management while preserving transaction history.
+5. Add a carefully confirmed data-reset flow for users who want to start over.
+6. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
+7. Review PWA installation guidance and an optional quick-add launch shortcut.
+
+## Deferred beyond MVP
+
+- 🧊 Bank synchronization.
+- 🧊 Receipt photos and OCR.
+- 🧊 Multi-currency conversion and historical exchange rates.
+- 🧊 Household or shared-budget collaboration.
+- 🧊 Transfers, accounts, and reconciliation.
+- 🧊 Savings goals.
+- 🧊 Native iOS and Android apps.
+- 🧊 Push notifications and reminders.
+- 🧊 AI categorization.
+- 🧊 Gamification.
+
+## Hosting and infrastructure decisions
+
+- ✅ Repository name: `gentle-spend`.
+- ✅ Current host: GitHub Pages.
+- ✅ Current backend: Supabase free tier for Google authentication and synchronized records.
+- 💭 Vercel remains an optional future hosting move; the root-path build remains compatible.
+- 🧊 No paid bank, OCR, financial-data, or AI API is part of the MVP.
+
+## Decision log
+
+- October 2026 — Selected **GentleSpend** as the product name and `gentle-spend` as the repository name.
+- October 2026 — Chose a local-first PWA to support web, mobile, installation, and offline use from one codebase.
+- October 2026 — Chose GitHub Pages for the initial free deployment, with Vercel left open for later.
+- October 2026 — Added Playwright as the browser-level acceptance test tool for mobile and desktop flows.
+- October 2026 — Added optional Supabase Google authentication, per-user row-level security, and synchronization.
+- October 2026 — Switched OAuth to PKCE and corrected the production callback to include `/gentle-spend/`.
+- October 2026 — Removed all demo-data entry points so new workspaces never begin with prefilled financial activity.
+
+## Maintenance checklist
+
+When work changes the product:
+
+1. Move or add the feature in the appropriate status section.
+2. Record meaningful scope or architecture decisions in the decision log.
+3. Add or update tests with the implementation.
+4. Run targeted tests, the complete unit suite, type checking, linting, the production build, and relevant Playwright flows.
+5. Commit the feature and its roadmap update together with a focused conventional commit.
+
