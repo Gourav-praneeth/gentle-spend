@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { Cloud, CloudOff, LogOut, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { updateSettings } from '../lib/repository'
-import { isCloudConfigured, supabase } from '../lib/supabase'
+import { buildAuthRedirectUrl, isCloudConfigured, supabase } from '../lib/supabase'
 import { syncAll, type SyncStatus } from '../lib/sync'
 import type { AppSettings } from '../lib/types'
 import { seedDemoData } from '../lib/demo'
@@ -24,7 +24,13 @@ export function SettingsPage({ settings, onChanged }: { settings: AppSettings; o
     try { await syncAll(user); await onChanged(); setStatus('synced'); setMessage(`Synced just now as ${user.email ?? 'your Google account'}.`) } catch (error) { setStatus(navigator.onLine ? 'failed' : 'offline'); setMessage(error instanceof Error ? error.message : 'Sync could not finish.') }
   }
   async function sync() { if (session?.user) await syncUser(session.user) }
-  async function signIn() { await supabase?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } }) }
+  async function signIn() {
+    const { error } = await supabase!.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: buildAuthRedirectUrl(window.location.origin, import.meta.env.BASE_URL) },
+    })
+    if (error) { setStatus('failed'); setMessage(error.message) }
+  }
   async function setTheme(theme: AppSettings['theme']) { await updateSettings({ theme }); await onChanged() }
   async function loadDemo() { if (await seedDemoData()) { setMessage('Demo workspace loaded on this device.'); await onChanged() } else setMessage('Demo data was not added because transactions already exist.') }
   const icon = status === 'failed' || status === 'offline' ? <CloudOff /> : status === 'syncing' ? <RefreshCw className="spin" /> : <Cloud />

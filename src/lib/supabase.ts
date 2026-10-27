@@ -13,7 +13,18 @@ export function resolveSupabaseConfig(environment: SupabaseEnvironment) {
   }
 }
 
+export function buildAuthRedirectUrl(origin: string, baseUrl: string) {
+  return new URL(baseUrl, `${origin}/`).toString()
+}
+
 const { url, key } = resolveSupabaseConfig(import.meta.env as SupabaseEnvironment)
 
-export const supabase = url && key ? createClient(url, key) : undefined
+export const supabase = url && key ? createClient(url, key, {
+  auth: {
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce',
+    persistSession: true,
+  },
+}) : undefined
 export const isCloudConfigured = Boolean(supabase)

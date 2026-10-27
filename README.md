@@ -20,7 +20,9 @@ npm install
 npm run dev
 ```
 
-No cloud credentials are needed for local-only use. To enable sync, copy `.env.example` to `.env.local`, add the Supabase project URL and publishable key, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) in the Supabase SQL editor, enable Google under Authentication → Providers, and add the local and deployed URLs to the authentication redirect allowlist.
+No cloud credentials are needed for local-only use. To enable sync, copy `.env.example` to `.env.local`, add the Supabase project URL and publishable key, run [`supabase/migrations/001_initial.sql`](supabase/migrations/001_initial.sql) in the Supabase SQL editor, and enable Google under Authentication → Providers.
+
+Under Supabase Authentication → URL Configuration, use `https://gourav-praneeth.github.io/gentle-spend/` for the production Site URL and add the same exact URL to Redirect URLs. For local development, also allow `http://localhost:5173/**`. OAuth uses PKCE and returns to the base path configured by Vite, so future Vercel deployments can use their own root URL without a code change.
 
 Only the publishable browser key belongs in the client. Never expose a Supabase secret or service-role key.
 
