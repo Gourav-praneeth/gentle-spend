@@ -1,5 +1,5 @@
 import { db } from './db'
-import { deleteQuickTemplate, finishOnboarding, loadSnapshot, restoreTransaction, saveCategory, saveQuickTemplate, saveTransaction, setCategoryArchived, softDeleteTransaction } from './repository'
+import { deleteQuickTemplate, finishOnboarding, loadSnapshot, restoreTransaction, saveCategory, saveQuickTemplate, saveTransaction, setCategoryArchived, softDeleteTransaction, updateSettings } from './repository'
 
 describe('local repository', () => {
   beforeEach(async () => { await db.delete(); await db.open(); await finishOnboarding('USD', 200000, ['Groceries']) })
@@ -10,6 +10,20 @@ describe('local repository', () => {
     expect(snapshot.transactions).toHaveLength(0)
     expect(snapshot.budgets).toHaveLength(0)
     expect(snapshot.recurring).toHaveLength(0)
+    expect(snapshot.settings?.accentColor).toBe('#255F4B')
+    expect(snapshot.categories.filter((category) => category.type === 'income').map((category) => category.name)).toEqual(['Salary', 'Other income'])
+  })
+
+  it('persists app colors and safely defaults older or invalid local settings', async () => {
+    await updateSettings({ accentColor: '#b45309' })
+    expect((await loadSnapshot()).settings?.accentColor).toBe('#B45309')
+
+    const current = await db.settings.get('profile')
+    await db.settings.put({ ...current!, accentColor: undefined as unknown as string })
+    expect((await loadSnapshot()).settings?.accentColor).toBe('#255F4B')
+
+    await updateSettings({ accentColor: 'not-a-color' })
+    expect((await loadSnapshot()).settings?.accentColor).toBe('#255F4B')
   })
 
   it('creates, updates, softly deletes, and restores a transaction', async () => {

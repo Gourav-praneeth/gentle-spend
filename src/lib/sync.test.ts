@@ -47,7 +47,7 @@ describe('account synchronization', () => {
 
     await syncAll(user, { online: true, transport: cloud.transport })
 
-    expect(cloud.profile).toMatchObject({ id: user.id, currency: 'USD', monthly_limit_minor: 300000 })
+    expect(cloud.profile).toMatchObject({ id: user.id, currency: 'USD', monthly_limit_minor: 300000, accent_color: '#255F4B' })
     expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ id: transaction.id, user_id: user.id, merchant: 'Market' }))
     expect((await db.settings.get('profile'))?.ownerId).toBe(user.id)
     expect((await db.transactions.get(transaction.id))?.ownerId).toBe(user.id)
@@ -55,7 +55,7 @@ describe('account synchronization', () => {
 
   it('hydrates a returning account when the local workspace is empty', async () => {
     const cloud = makeTransport({
-      profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'dark', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null },
+      profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'dark', accent_color: '#8A3F5D', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null },
       rows: {
         categories: [{ id: 'e6f28521-574c-4a43-a983-9a975c0c25d8', user_id: user.id, name: 'Groceries', icon: 'ShoppingBasket', color: '#72976f', type: 'expense', archived: false, updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null }],
         transactions: [{ id: 'a4a0b1d7-5f0f-4ffd-98ec-38881103476b', user_id: user.id, type: 'expense', amount_minor: 4250, currency: 'USD', category_id: 'e6f28521-574c-4a43-a983-9a975c0c25d8', merchant: 'Market', note: '', occurred_at: '2026-10-27T12:00:00.000Z', recurrence_id: null, recurrence_occurrence: null, created_at: '2026-10-27T12:00:00.000Z', updated_at: '2026-10-27T12:00:00.000Z', deleted_at: null }],
@@ -65,9 +65,17 @@ describe('account synchronization', () => {
     await syncAll(user, { online: true, transport: cloud.transport })
 
     const snapshot = await loadSnapshot()
-    expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'dark' })
+    expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'dark', accentColor: '#8A3F5D' })
     expect(snapshot.transactions).toHaveLength(1)
     expect(snapshot.transactions[0]).toMatchObject({ amountMinor: 4250, merchant: 'Market', ownerId: user.id })
+  })
+
+  it('defaults older cloud profiles that do not have an accent color', async () => {
+    const cloud = makeTransport({ profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'system', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null } })
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    expect((await db.settings.get('profile'))?.accentColor).toBe('#255F4B')
   })
 
   it('never uploads a workspace owned by a different account', async () => {

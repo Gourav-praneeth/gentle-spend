@@ -11,6 +11,7 @@ import { formatMoney, safeToSpend } from './lib/money'
 import { restoreTransaction, softDeleteTransaction } from './lib/repository'
 import type { QuickTemplate, Transaction } from './lib/types'
 import { emptyTransactionFilters, filterTransactions, hasActiveTransactionFilters, type DatePreset } from './lib/filters'
+import { accentCssVariables, deriveAccentTokens } from './lib/accent'
 
 type Page = 'Home' | 'Activity' | 'Budgets' | 'Insights' | 'Settings'
 const nav = [{ label: 'Home', icon: Home }, { label: 'Activity', icon: CreditCard }, { label: 'Budgets', icon: Target }, { label: 'Insights', icon: BarChart3 }, { label: 'Settings', icon: Settings }] as const
@@ -33,8 +34,19 @@ export default function App() {
   const filtersActive = hasActiveTransactionFilters(filters)
 
   useEffect(() => {
-    if (!settings || settings.theme === 'system') delete document.documentElement.dataset.theme
-    else document.documentElement.dataset.theme = settings.theme
+    const root = document.documentElement
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    const apply = () => {
+      if (!settings || settings.theme === 'system') delete root.dataset.theme
+      else root.dataset.theme = settings.theme
+      const mode = settings?.theme === 'dark' || (settings?.theme === 'system' && media?.matches) ? 'dark' : 'light'
+      const tokens = deriveAccentTokens(settings?.accentColor, mode)
+      for (const [name, value] of Object.entries(accentCssVariables(tokens))) root.style.setProperty(name, value)
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', tokens.themeColor)
+    }
+    apply()
+    if (settings?.theme === 'system') media?.addEventListener?.('change', apply)
+    return () => media?.removeEventListener?.('change', apply)
   }, [settings])
 
   if (loading) return <div className="splash"><span className="brand-mark"><WalletCards /></span><p>Loading your pocket…</p></div>

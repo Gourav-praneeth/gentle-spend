@@ -2,6 +2,7 @@ import type { User } from '@supabase/supabase-js'
 import { db } from './db'
 import { supabase } from './supabase'
 import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
+import { normalizeAccentColor } from './accent'
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'failed' | 'offline'
 export type SyncTable = 'categories' | 'category_budgets' | 'recurring_rules' | 'transactions'
@@ -89,10 +90,10 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
   if (localRecords.some((item) => item?.ownerId && item.ownerId !== user.id)) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
   const { data: profileData, error: profileError } = await transport.loadProfile()
   if (profileError) throw profileError
-  const remoteSettings: AppSettings | undefined = profileData ? { id: 'profile', ownerId: user.id, currency: String(profileData.currency), monthlyLimitMinor: Number(profileData.monthly_limit_minor), onboardingComplete: true, theme: profileData.theme as AppSettings['theme'], recentCategoryIds: [], updatedAt: String(profileData.updated_at), deletedAt: profileData.deleted_at ? String(profileData.deleted_at) : undefined } : undefined
+  const remoteSettings: AppSettings | undefined = profileData ? { id: 'profile', ownerId: user.id, currency: String(profileData.currency), monthlyLimitMinor: Number(profileData.monthly_limit_minor), onboardingComplete: true, theme: profileData.theme as AppSettings['theme'], accentColor: normalizeAccentColor(profileData.accent_color), recentCategoryIds: [], updatedAt: String(profileData.updated_at), deletedAt: profileData.deleted_at ? String(profileData.deleted_at) : undefined } : undefined
   if (localSettings) {
     const settings = remoteSettings ? pickLatest({ ...localSettings, ownerId: user.id }, remoteSettings) : { ...localSettings, ownerId: user.id }
-    const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
+    const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, accent_color: normalizeAccentColor(settings.accentColor), updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
     if (error) throw error
     await db.settings.put(settings)
   } else if (remoteSettings) {

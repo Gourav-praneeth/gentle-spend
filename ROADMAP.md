@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: October 27, 2026
+Last updated: October 28, 2026
 
 ## Status legend
 
@@ -43,8 +43,9 @@ Last updated: October 27, 2026
 - ✅ Starting monthly spending plan.
 - ✅ Preferred starting category selection.
 - ✅ Appearance settings for system, light, and dark themes.
-- 💭 Category creation, renaming, archiving, and color/icon customization after onboarding.
-- 💭 Safe “start fresh” control for deleting an existing user's local and synchronized data.
+- ✅ Custom app colors with six accessible presets, a native color picker, immediate preview, offline persistence, and account sync.
+- ✅ Category creation, renaming, archiving, and color/icon customization after onboarding.
+- ✅ Safe typed-confirmation “start fresh” controls for local and synchronized data.
 
 ### Transactions and activity
 
@@ -100,10 +101,10 @@ Last updated: October 27, 2026
 ## Upcoming implementation order
 
 1. Validate sign-out, sign-in recovery, and a second-device restore against the production Supabase project.
-2. Add category management while preserving transaction history.
-3. Add a carefully confirmed data-reset flow for users who want to start over.
-4. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
-5. Review PWA installation guidance and an optional quick-add launch shortcut.
+2. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
+3. Review PWA installation guidance and an optional quick-add launch shortcut.
+4. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
+5. Evaluate additional insight ranges and user-selectable reporting periods.
 
 ## Deferred beyond MVP
 
@@ -142,6 +143,7 @@ Last updated: October 27, 2026
 - October 2026 — Added category management while preserving archived categories in transaction history.
 - October 2026 — Added typed-confirmation data reset controls for this device or a signed-in synced workspace.
 - October 2026 — Completed the Priority 1 responsive design audit with clean phone, tablet, and desktop measurements.
+- October 2026 — Added local-first custom app colors with contrast-safe derived tokens while keeping financial red, green, amber, and category colors semantic.
 
 ## Maintenance checklist
 

@@ -22,7 +22,7 @@ vi.mock('../lib/reset', () => ({ clearLocalData: mocks.clearLocalData, clearClou
 
 import { SettingsPage } from './SettingsPage'
 
-const settings: AppSettings = { id: 'profile', currency: 'USD', monthlyLimitMinor: 250000, onboardingComplete: true, theme: 'system', recentCategoryIds: [], updatedAt: '2026-10-27T12:00:00.000Z' }
+const settings: AppSettings = { id: 'profile', currency: 'USD', monthlyLimitMinor: 250000, onboardingComplete: true, theme: 'system', accentColor: '#255F4B', recentCategoryIds: [], updatedAt: '2026-10-27T12:00:00.000Z' }
 const session = { user: { id: 'user-one', email: 'gourav.finance@gmail.com' } } as Session
 
 describe('Settings cloud sync', () => {

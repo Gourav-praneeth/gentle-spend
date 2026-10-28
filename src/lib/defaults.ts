@@ -17,13 +17,13 @@ const incomeCategories = [
 
 export function makeDefaultCategories(selectedNames?: string[]): Category[] {
   const now = new Date().toISOString()
-  const build = (values: readonly (readonly [string, string, string])[], type: TransactionType) =>
+  const build = (values: readonly (readonly [string, string, string])[], type: TransactionType, names?: string[]) =>
     values
-      .filter(([name]) => !selectedNames || selectedNames.includes(name))
+      .filter(([name]) => !names || names.includes(name))
       .map(([name, icon, color]) => ({
         id: crypto.randomUUID(), name, icon, color, type, archived: false, updatedAt: now,
       }))
-  return [...build(expenseCategories, 'expense'), ...build(incomeCategories, 'income')]
+  return [...build(expenseCategories, 'expense', selectedNames), ...build(incomeCategories, 'income')]
 }
 
 export const defaultExpenseNames = expenseCategories.map(([name]) => name)

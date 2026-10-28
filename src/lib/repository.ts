@@ -2,6 +2,7 @@ import { db } from './db'
 import { makeDefaultCategories } from './defaults'
 import type { AppSettings, Category, CategoryBudget, QuickTemplate, RecurringRule, Transaction } from './types'
 import { advanceRecurringDate, dueDates } from './recurring'
+import { DEFAULT_ACCENT_COLOR, normalizeAccentColor } from './accent'
 
 export interface AppSnapshot {
   settings?: AppSettings
@@ -17,7 +18,7 @@ export async function loadSnapshot(): Promise<AppSnapshot> {
     db.settings.get('profile'), db.categories.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.templates.toArray(),
   ])
   return {
-    settings,
+    settings: settings ? { ...settings, accentColor: normalizeAccentColor(settings.accentColor) } : undefined,
     categories: categories.filter((item) => !item.deletedAt),
     transactions: transactions.filter((item) => !item.deletedAt).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
     budgets: budgets.filter((item) => !item.deletedAt),
@@ -29,7 +30,7 @@ export async function loadSnapshot(): Promise<AppSnapshot> {
 export async function finishOnboarding(currency: string, monthlyLimitMinor: number, categoryNames: string[]) {
   const now = new Date().toISOString()
   const settings: AppSettings = {
-    id: 'profile', currency, monthlyLimitMinor, onboardingComplete: true, theme: 'system', recentCategoryIds: [], updatedAt: now,
+    id: 'profile', currency, monthlyLimitMinor, onboardingComplete: true, theme: 'system', accentColor: DEFAULT_ACCENT_COLOR, recentCategoryIds: [], updatedAt: now,
   }
   await db.transaction('rw', [db.settings, db.categories], async () => {
     await db.settings.put(settings)
@@ -40,7 +41,8 @@ export async function finishOnboarding(currency: string, monthlyLimitMinor: numb
 export async function updateSettings(changes: Partial<AppSettings>) {
   const current = await db.settings.get('profile')
   if (!current) return
-  await db.settings.put({ ...current, ...changes, updatedAt: new Date().toISOString() })
+  const next = changes.accentColor ? { ...changes, accentColor: normalizeAccentColor(changes.accentColor) } : changes
+  await db.settings.put({ ...current, ...next, updatedAt: new Date().toISOString() })
 }
 
 export async function saveCategory(input: Pick<Category, 'name' | 'icon' | 'color' | 'type'> & { id?: string }) {

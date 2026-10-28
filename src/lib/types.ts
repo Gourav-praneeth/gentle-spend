@@ -7,6 +7,7 @@ export interface AppSettings {
   monthlyLimitMinor: number
   onboardingComplete: boolean
   theme: 'light' | 'dark' | 'system'
+  accentColor: string
   recentCategoryIds: string[]
   ownerId?: string
   updatedAt: string
