@@ -65,3 +65,16 @@ test('filters activity by type, category, and date', async ({ page }) => {
   await page.getByLabel('Filter to date').fill('2000-01-01')
   await expect(page.getByText('No transactions here yet.')).toBeVisible()
 })
+
+test('adds a category and makes it available for quick entry', async ({ page }) => {
+  await onboard(page)
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Add category' }).click()
+  const categoryDialog = page.getByRole('dialog')
+  await categoryDialog.getByLabel('Category name').fill('Parking')
+  await categoryDialog.getByRole('button', { name: 'Car' }).click()
+  await categoryDialog.getByRole('button', { name: 'Save category' }).click()
+  await expect(page.getByText('Parking')).toBeVisible()
+  await page.getByRole('button', { name: 'Add transaction' }).click()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Parking' })).toBeVisible()
+})

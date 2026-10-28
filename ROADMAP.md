@@ -56,6 +56,7 @@ Last updated: October 27, 2026
 - ✅ Category, month-shortcut, and custom date-range filters.
 - ✅ Recently used categories for faster entry.
 - ✅ Device-local quick-add templates for frequently repeated expenses.
+- ✅ Custom category creation, editing, archiving, and restoring.
 - 💭 Home-screen shortcut or install action that opens directly into quick add.
 
 ### Budgets and dashboard
@@ -137,6 +138,7 @@ Last updated: October 27, 2026
 - October 2026 — Confirmed the hosted app recognizes an existing Google session and completes a manual production sync.
 - October 2026 — Added opt-in, device-local quick-add templates that prefill a transaction for confirmation.
 - October 2026 — Added combined activity filters for category, type, search, month shortcuts, and custom date ranges.
+- October 2026 — Added category management while preserving archived categories in transaction history.
 
 ## Maintenance checklist
 

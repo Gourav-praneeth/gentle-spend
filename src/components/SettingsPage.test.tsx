@@ -36,7 +36,7 @@ describe('Settings cloud sync', () => {
     mocks.getSession.mockResolvedValue({ data: { session }, error: null })
     const onChanged = vi.fn().mockResolvedValue(undefined)
 
-    render(<SettingsPage settings={settings} onChanged={onChanged} />)
+    render(<SettingsPage settings={settings} categories={[]} onChanged={onChanged} />)
 
     await waitFor(() => expect(mocks.syncAll).toHaveBeenCalledWith(session.user))
     expect(await screen.findByText('Up to date')).toBeInTheDocument()
@@ -48,7 +48,7 @@ describe('Settings cloud sync', () => {
     mocks.getSession.mockResolvedValue({ data: { session }, error: null })
     mocks.syncAll.mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValueOnce(undefined)
 
-    render(<SettingsPage settings={settings} onChanged={vi.fn().mockResolvedValue(undefined)} />)
+    render(<SettingsPage settings={settings} categories={[]} onChanged={vi.fn().mockResolvedValue(undefined)} />)
 
     expect(await screen.findByText('Needs attention')).toBeInTheDocument()
     window.dispatchEvent(new Event('online'))
@@ -60,7 +60,7 @@ describe('Settings cloud sync', () => {
     mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
     mocks.signInWithOAuth.mockResolvedValue({ error: new Error('Provider unavailable') })
 
-    render(<SettingsPage settings={settings} onChanged={vi.fn().mockResolvedValue(undefined)} />)
+    render(<SettingsPage settings={settings} categories={[]} onChanged={vi.fn().mockResolvedValue(undefined)} />)
     fireEvent.click(await screen.findByRole('button', { name: /continue with google/i }))
 
     expect(await screen.findByText('Needs attention')).toBeInTheDocument()

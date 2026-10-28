@@ -43,6 +43,36 @@ export async function updateSettings(changes: Partial<AppSettings>) {
   await db.settings.put({ ...current, ...changes, updatedAt: new Date().toISOString() })
 }
 
+export async function saveCategory(input: Pick<Category, 'name' | 'icon' | 'color' | 'type'> & { id?: string }) {
+  const name = input.name.trim()
+  if (!name) throw new Error('Category name is required.')
+  const duplicate = (await db.categories.toArray()).find((item) => !item.deletedAt && item.id !== input.id && item.type === input.type && item.name.toLowerCase() === name.toLowerCase())
+  if (duplicate) throw new Error('A category with this name already exists.')
+  const existing = input.id ? await db.categories.get(input.id) : undefined
+  const settings = await db.settings.get('profile')
+  const category: Category = {
+    ...existing,
+    ...input,
+    id: existing?.id ?? crypto.randomUUID(),
+    name,
+    archived: existing?.archived ?? false,
+    ownerId: existing?.ownerId ?? settings?.ownerId,
+    updatedAt: new Date().toISOString(),
+  }
+  await db.categories.put(category)
+  return category
+}
+
+export async function setCategoryArchived(id: string, archived: boolean) {
+  const category = await db.categories.get(id)
+  if (!category || category.deletedAt) return
+  if (archived) {
+    const activeForType = (await db.categories.toArray()).filter((item) => !item.deletedAt && !item.archived && item.type === category.type)
+    if (activeForType.length <= 1) throw new Error(`Keep at least one ${category.type} category active.`)
+  }
+  await db.categories.put({ ...category, archived, updatedAt: new Date().toISOString() })
+}
+
 export async function saveTransaction(input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'> & { id?: string; createdAt?: string }) {
   const now = new Date().toISOString()
   const item: Transaction = { ...input, id: input.id ?? crypto.randomUUID(), createdAt: input.createdAt ?? now, updatedAt: now }
