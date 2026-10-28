@@ -82,10 +82,10 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
   const transport = options.transport ?? createSupabaseTransport()
   if (!transport) throw new Error('Cloud sync is not configured.')
   if (!(options.online ?? navigator.onLine)) throw new Error('You are offline.')
-  const [localSettings, localCategories, localBudgets, localRecurring, localTransactions] = await Promise.all([
-    db.settings.get('profile'), db.categories.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.transactions.toArray(),
+  const [localSettings, localCategories, localBudgets, localRecurring, localTransactions, localTemplates] = await Promise.all([
+    db.settings.get('profile'), db.categories.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.transactions.toArray(), db.templates.toArray(),
   ])
-  const localRecords = [localSettings, ...localCategories, ...localBudgets, ...localRecurring, ...localTransactions]
+  const localRecords = [localSettings, ...localCategories, ...localBudgets, ...localRecurring, ...localTransactions, ...localTemplates]
   if (localRecords.some((item) => item?.ownerId && item.ownerId !== user.id)) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
   const { data: profileData, error: profileError } = await transport.loadProfile()
   if (profileError) throw profileError
@@ -102,4 +102,5 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
   await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => db.budgets.bulkPut(items), user.id)
   await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => db.recurring.bulkPut(items), user.id)
   await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => db.transactions.bulkPut(items), user.id)
+  if (localTemplates.some((item) => !item.ownerId)) await db.templates.bulkPut(localTemplates.map((item) => ({ ...item, ownerId: user.id })))
 }

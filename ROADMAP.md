@@ -55,7 +55,7 @@ Last updated: October 27, 2026
 - ✅ Search and transaction-type filters.
 - 🔜 Date-range and category filters.
 - ✅ Recently used categories for faster entry.
-- 🔜 Quick-add templates for frequently repeated expenses.
+- ✅ Device-local quick-add templates for frequently repeated expenses.
 - 💭 Home-screen shortcut or install action that opens directly into quick add.
 
 ### Budgets and dashboard
@@ -98,11 +98,10 @@ Last updated: October 27, 2026
 ## Upcoming implementation order
 
 1. Validate sign-out, sign-in recovery, and a second-device restore against the production Supabase project.
-2. Add quick-add templates for common expenses without silently categorizing transactions.
-3. Add category management while preserving transaction history.
-4. Add a carefully confirmed data-reset flow for users who want to start over.
-5. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
-6. Review PWA installation guidance and an optional quick-add launch shortcut.
+2. Add category management while preserving transaction history.
+3. Add a carefully confirmed data-reset flow for users who want to start over.
+4. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
+5. Review PWA installation guidance and an optional quick-add launch shortcut.
 
 ## Deferred beyond MVP
 
@@ -136,6 +135,7 @@ Last updated: October 27, 2026
 - October 2026 — Removed all demo-data entry points so new workspaces never begin with prefilled financial activity.
 - October 2026 — Added account-bound sync safeguards, returning-account hydration tests, and automatic retry when connectivity returns.
 - October 2026 — Confirmed the hosted app recognizes an existing Google session and completes a manual production sync.
+- October 2026 — Added opt-in, device-local quick-add templates that prefill a transaction for confirmation.
 
 ## Maintenance checklist
 

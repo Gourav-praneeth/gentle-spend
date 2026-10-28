@@ -6,9 +6,10 @@ import { TransactionDialog } from './components/TransactionDialog'
 import { TransactionList } from './components/TransactionList'
 import { BudgetPage } from './components/BudgetPage'
 import { RecurringPanel } from './components/RecurringPanel'
+import { QuickTemplates } from './components/QuickTemplates'
 import { formatMoney, safeToSpend } from './lib/money'
 import { restoreTransaction, softDeleteTransaction } from './lib/repository'
-import type { Transaction } from './lib/types'
+import type { QuickTemplate, Transaction } from './lib/types'
 
 type Page = 'Home' | 'Activity' | 'Budgets' | 'Insights' | 'Settings'
 const nav = [{ label: 'Home', icon: Home }, { label: 'Activity', icon: CreditCard }, { label: 'Budgets', icon: Target }, { label: 'Insights', icon: BarChart3 }, { label: 'Settings', icon: Settings }] as const
@@ -16,10 +17,11 @@ const InsightsPage = lazy(() => import('./components/InsightsPage').then((module
 const SettingsPage = lazy(() => import('./components/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 
 export default function App() {
-  const { settings, categories, transactions, budgets, recurring, loading, refresh } = useAppData()
+  const { settings, categories, transactions, budgets, recurring, templates, loading, refresh } = useAppData()
   const [page, setPage] = useState<Page>('Home')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Transaction>()
+  const [template, setTemplate] = useState<QuickTemplate>()
   const [deleted, setDeleted] = useState<Transaction>()
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<'all' | 'expense' | 'income'>('all')
@@ -37,15 +39,16 @@ export default function App() {
   if (loading) return <div className="splash"><span className="brand-mark"><WalletCards /></span><p>Loading your pocket…</p></div>
   if (!settings?.onboardingComplete) return <Onboarding onComplete={refresh} />
   const remaining = safeToSpend(settings.monthlyLimitMinor, spent)
-  function startAdd() { setEditing(undefined); setDialogOpen(true) }
+  function startAdd() { setEditing(undefined); setTemplate(undefined); setDialogOpen(true) }
+  function startTemplate(next: QuickTemplate) { setEditing(undefined); setTemplate(next); setDialogOpen(true) }
   async function remove(item: Transaction) { await softDeleteTransaction(item.id); setDeleted(item); await refresh() }
   async function undo() { if (!deleted) return; await restoreTransaction(deleted.id); setDeleted(undefined); await refresh() }
-  const edit = (item: Transaction) => { setEditing(item); setDialogOpen(true) }
+  const edit = (item: Transaction) => { setTemplate(undefined); setEditing(item); setDialogOpen(true) }
 
   return <div className="app-shell">
     <aside className="sidebar"><button className="brand brand-button" onClick={() => setPage('Home')} type="button"><span className="brand-mark"><WalletCards size={22} /></span><span>GentleSpend</span></button><nav aria-label="Main navigation">{nav.map(({ label, icon: Icon }) => <button className={page === label ? 'nav-item active' : 'nav-item'} key={label} onClick={() => setPage(label)} type="button"><Icon size={20} /><span>{label}</span></button>)}</nav><button className="button primary sidebar-add" onClick={startAdd} type="button"><Plus size={18} /> Add transaction</button><p className="privacy-note">Private by default<br />Your data starts on this device.</p></aside>
     <main className="main-content">
-      {page === 'Home' && <><header className="page-header"><div><p className="eyebrow">{new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date())}</p><h1>Your month, at a glance</h1></div><span className="status-pill"><i /> Saved on this device</span></header><section className={remaining < 0 ? 'hero-card negative' : 'hero-card'}><div><p>Safe to spend</p><strong>{formatMoney(remaining, settings.currency)}</strong><span>{remaining >= 0 ? 'Available for the rest of this month.' : 'You’re over your plan. A small reset can help.'}</span></div><button onClick={startAdd} type="button"><Plus size={18} /> Add expense</button></section><section className="stat-grid"><article><span>Spent this month</span><strong>{formatMoney(spent, settings.currency)}</strong><small>of {formatMoney(settings.monthlyLimitMinor, settings.currency)}</small></article><article><span>Income</span><strong>{formatMoney(income, settings.currency)}</strong><small>this month</small></article><article><span>Net cash flow</span><strong className={income - spent < 0 ? 'negative-text' : ''}>{formatMoney(income - spent, settings.currency)}</strong><small>income minus spending</small></article></section><section className="panel"><div className="section-heading"><div><p className="eyebrow">Latest activity</p><h2>Recent transactions</h2></div><button className="text-button" onClick={() => setPage('Activity')} type="button">See all</button></div><TransactionList transactions={transactions.slice(0, 5)} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
+      {page === 'Home' && <><header className="page-header"><div><p className="eyebrow">{new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date())}</p><h1>Your month, at a glance</h1></div><span className="status-pill"><i /> Saved on this device</span></header><section className={remaining < 0 ? 'hero-card negative' : 'hero-card'}><div><p>Safe to spend</p><strong>{formatMoney(remaining, settings.currency)}</strong><span>{remaining >= 0 ? 'Available for the rest of this month.' : 'You’re over your plan. A small reset can help.'}</span></div><button onClick={startAdd} type="button"><Plus size={18} /> Add expense</button></section><section className="stat-grid"><article><span>Spent this month</span><strong>{formatMoney(spent, settings.currency)}</strong><small>of {formatMoney(settings.monthlyLimitMinor, settings.currency)}</small></article><article><span>Income</span><strong>{formatMoney(income, settings.currency)}</strong><small>this month</small></article><article><span>Net cash flow</span><strong className={income - spent < 0 ? 'negative-text' : ''}>{formatMoney(income - spent, settings.currency)}</strong><small>income minus spending</small></article></section><QuickTemplates templates={templates} currency={settings.currency} onUse={startTemplate} onChanged={refresh} /><section className="panel"><div className="section-heading"><div><p className="eyebrow">Latest activity</p><h2>Recent transactions</h2></div><button className="text-button" onClick={() => setPage('Activity')} type="button">See all</button></div><TransactionList transactions={transactions.slice(0, 5)} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
       {page === 'Activity' && <><header className="page-header"><div><p className="eyebrow">Every entry</p><h1>Activity</h1></div><button className="button primary desktop-action" onClick={startAdd} type="button"><Plus size={18} /> Add transaction</button></header><RecurringPanel rules={recurring} categories={categories} currency={settings.currency} onChanged={refresh} /><div className="filter-bar"><label className="search-box"><Search size={18} /><input aria-label="Search transactions" placeholder="Search merchant or note" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="Filter by type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select></div><section className="panel"><TransactionList transactions={filtered} categories={categories} currency={settings.currency} onEdit={edit} onDelete={(item) => void remove(item)} /></section></>}
       {page === 'Budgets' && <BudgetPage settings={settings} categories={categories} budgets={budgets} transactions={transactions} onChanged={refresh} />}
       <Suspense fallback={<div className="page-loading">Opening your view…</div>}>
@@ -55,7 +58,7 @@ export default function App() {
     </main>
     <button className="fab" aria-label="Add transaction" onClick={startAdd} type="button"><Plus /></button>
     <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(({ label, icon: Icon }) => <button className={page === label ? 'active' : ''} key={label} onClick={() => setPage(label)} type="button"><Icon size={20} /><span>{label}</span></button>)}</nav>
-    <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} categories={categories} currency={settings.currency} transaction={editing} onSaved={refresh} />
+    <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} categories={categories} currency={settings.currency} transaction={editing} template={template} onSaved={refresh} />
     {deleted && <div className="undo-toast" role="status"><span>Transaction deleted</span><button onClick={() => void undo()} type="button">Undo</button><button aria-label="Dismiss" onClick={() => setDeleted(undefined)} type="button">×</button></div>}
   </div>
 }

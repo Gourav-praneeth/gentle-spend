@@ -1,5 +1,5 @@
 import { db } from './db'
-import { finishOnboarding, loadSnapshot, restoreTransaction, saveTransaction, softDeleteTransaction } from './repository'
+import { deleteQuickTemplate, finishOnboarding, loadSnapshot, restoreTransaction, saveQuickTemplate, saveTransaction, softDeleteTransaction } from './repository'
 
 describe('local repository', () => {
   beforeEach(async () => { await db.delete(); await db.open(); await finishOnboarding('USD', 200000, ['Groceries']) })
@@ -22,5 +22,15 @@ describe('local repository', () => {
     expect((await loadSnapshot()).transactions).toHaveLength(0)
     await restoreTransaction(created.id)
     expect((await loadSnapshot()).transactions).toHaveLength(1)
+  })
+
+  it('saves, updates, and removes a quick-add template', async () => {
+    const category = (await loadSnapshot()).categories[0]
+    const saved = await saveQuickTemplate({ type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Market', note: '' })
+    const updated = await saveQuickTemplate({ type: 'expense', amountMinor: 1599, currency: 'USD', categoryId: category.id, merchant: 'Market', note: 'Weekly shop' })
+    expect(updated.id).toBe(saved.id)
+    expect((await loadSnapshot()).templates).toEqual([expect.objectContaining({ id: saved.id, amountMinor: 1599, note: 'Weekly shop' })])
+    await deleteQuickTemplate(saved.id)
+    expect((await loadSnapshot()).templates).toHaveLength(0)
   })
 })

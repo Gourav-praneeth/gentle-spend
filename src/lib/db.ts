@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
+import type { AppSettings, Category, CategoryBudget, QuickTemplate, RecurringRule, Transaction } from './types'
 
 export class PocketPulseDB extends Dexie {
   settings!: EntityTable<AppSettings, 'id'>
@@ -7,6 +7,7 @@ export class PocketPulseDB extends Dexie {
   transactions!: EntityTable<Transaction, 'id'>
   budgets!: EntityTable<CategoryBudget, 'id'>
   recurring!: EntityTable<RecurringRule, 'id'>
+  templates!: EntityTable<QuickTemplate, 'id'>
 
   constructor(name = 'pocket-pulse') {
     super(name)
@@ -16,6 +17,9 @@ export class PocketPulseDB extends Dexie {
       transactions: 'id, type, occurredAt, categoryId, updatedAt, deletedAt, recurrenceOccurrence',
       budgets: 'id, month, categoryId, updatedAt, deletedAt',
       recurring: 'id, nextDueDate, paused, updatedAt, deletedAt',
+    })
+    this.version(2).stores({
+      templates: 'id, type, categoryId, updatedAt',
     })
   }
 }

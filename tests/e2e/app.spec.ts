@@ -31,3 +31,17 @@ test('navigation adapts to the viewport', async ({ page }, testInfo) => {
   await navigation.getByRole('button', { name: 'Budgets' }).click()
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
 })
+
+test('saves and reuses a quick-add template', async ({ page }) => {
+  await onboard(page)
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('input[inputmode="decimal"]').fill('18.75')
+  await dialog.getByLabel('What was it for?').fill('Weekly market')
+  await dialog.getByText('Save as quick add').click()
+  await dialog.getByRole('button', { name: 'Add expense' }).click()
+  await expect(page.getByRole('button', { name: 'Use Weekly market template' })).toBeVisible()
+  await page.getByRole('button', { name: 'Use Weekly market template' }).click()
+  await expect(page.getByRole('dialog').getByLabel('What was it for?')).toHaveValue('Weekly market')
+  await expect(page.getByRole('dialog').locator('input[inputmode="decimal"]')).toHaveValue('18.75')
+})

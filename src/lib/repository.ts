@@ -1,6 +1,6 @@
 import { db } from './db'
 import { makeDefaultCategories } from './defaults'
-import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
+import type { AppSettings, Category, CategoryBudget, QuickTemplate, RecurringRule, Transaction } from './types'
 import { advanceRecurringDate, dueDates } from './recurring'
 
 export interface AppSnapshot {
@@ -9,11 +9,12 @@ export interface AppSnapshot {
   transactions: Transaction[]
   budgets: CategoryBudget[]
   recurring: RecurringRule[]
+  templates: QuickTemplate[]
 }
 
 export async function loadSnapshot(): Promise<AppSnapshot> {
-  const [settings, categories, transactions, budgets, recurring] = await Promise.all([
-    db.settings.get('profile'), db.categories.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(),
+  const [settings, categories, transactions, budgets, recurring, templates] = await Promise.all([
+    db.settings.get('profile'), db.categories.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.templates.toArray(),
   ])
   return {
     settings,
@@ -21,6 +22,7 @@ export async function loadSnapshot(): Promise<AppSnapshot> {
     transactions: transactions.filter((item) => !item.deletedAt).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
     budgets: budgets.filter((item) => !item.deletedAt),
     recurring: recurring.filter((item) => !item.deletedAt),
+    templates: templates.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   }
 }
 
@@ -53,6 +55,20 @@ export async function saveTransaction(input: Omit<Transaction, 'id' | 'createdAt
     }
   })
   return item
+}
+
+export async function saveQuickTemplate(input: Omit<QuickTemplate, 'id' | 'updatedAt' | 'ownerId'> & { id?: string }) {
+  const settings = await db.settings.get('profile')
+  const existing = input.id ? await db.templates.get(input.id) : await db.templates
+    .filter((item) => item.type === input.type && item.categoryId === input.categoryId && item.merchant.toLowerCase() === input.merchant.toLowerCase())
+    .first()
+  const template: QuickTemplate = { ...input, id: existing?.id ?? crypto.randomUUID(), ownerId: settings?.ownerId, updatedAt: new Date().toISOString() }
+  await db.templates.put(template)
+  return template
+}
+
+export async function deleteQuickTemplate(id: string) {
+  await db.templates.delete(id)
 }
 
 export async function softDeleteTransaction(id: string) {

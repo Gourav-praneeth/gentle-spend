@@ -144,6 +144,22 @@ legend { margin-bottom: 8px; font-size: 13px; font-weight: 700; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 label small { color: var(--muted); font-weight: 500; }
 .submit { width: 100%; margin-top: 4px; }
+.template-toggle { grid-template-columns: auto auto 1fr; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #f3f5f1; cursor: pointer; }
+.template-toggle input { width: 18px; min-height: 18px; margin: 0; accent-color: var(--green); }
+.template-toggle > svg { color: var(--green); }
+.template-toggle strong, .template-toggle small { display: block; }
+.template-toggle small { margin-top: 2px; font-size: 11px; }
+.quick-templates { margin-top: 18px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; }
+.quick-templates > div:first-child h2 { margin: 0; font-size: 15px; }
+.quick-templates > div:first-child span { color: var(--muted); font-size: 11px; }
+.quick-template-list { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.quick-template { flex: 0 0 auto; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); overflow: hidden; }
+.quick-template > button { min-height: 48px; border: 0; color: var(--ink); background: transparent; }
+.quick-template > button:first-child { padding: 7px 10px; display: flex; align-items: center; gap: 8px; text-align: left; }
+.quick-template > button:last-child { width: 34px; color: var(--muted); }
+.quick-template strong, .quick-template small { display: block; }
+.quick-template strong { font-size: 12px; }
+.quick-template small { margin-top: 2px; color: var(--muted); font-size: 11px; }
 .fab { display: none; }
 .undo-toast { position: fixed; z-index: 100; right: 24px; bottom: 24px; padding: 12px 14px; display: flex; align-items: center; gap: 16px; border-radius: 14px; color: white; background: #20382f; box-shadow: 0 14px 40px rgba(20,30,25,.28); }
 .undo-toast button { border: 0; color: #f5c787; background: transparent; font-weight: 750; }

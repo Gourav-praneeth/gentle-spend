@@ -6,7 +6,7 @@ interface AppDataValue extends AppSnapshot {
   refresh: () => Promise<void>
 }
 
-const initial: AppSnapshot = { categories: [], transactions: [], budgets: [], recurring: [] }
+const initial: AppSnapshot = { categories: [], transactions: [], budgets: [], recurring: [], templates: [] }
 const AppDataContext = createContext<AppDataValue>({ ...initial, loading: true, refresh: async () => {} })
 
 export function AppDataProvider({ children }: { children: ReactNode }) {

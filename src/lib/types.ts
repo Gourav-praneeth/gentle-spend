@@ -69,3 +69,15 @@ export interface RecurringRule {
   updatedAt: string
   deletedAt?: string
 }
+
+export interface QuickTemplate {
+  id: string
+  type: TransactionType
+  amountMinor: number
+  currency: string
+  categoryId: string
+  merchant: string
+  note: string
+  ownerId?: string
+  updatedAt: string
+}
