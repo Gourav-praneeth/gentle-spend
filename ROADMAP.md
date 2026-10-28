@@ -141,6 +141,7 @@ Last updated: October 27, 2026
 - October 2026 — Added combined activity filters for category, type, search, month shortcuts, and custom date ranges.
 - October 2026 — Added category management while preserving archived categories in transaction history.
 - October 2026 — Added typed-confirmation data reset controls for this device or a signed-in synced workspace.
+- October 2026 — Completed the Priority 1 responsive design audit with clean phone, tablet, and desktop measurements.
 
 ## Maintenance checklist
 

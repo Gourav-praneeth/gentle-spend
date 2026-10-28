@@ -3,7 +3,7 @@ import { db } from './db'
 import { finishOnboarding, loadSnapshot, saveTransaction } from './repository'
 import { pickLatest, syncAll, type SyncTable, type SyncTransport } from './sync'
 
-const user = { id: '27559750-23b1-45cc-9160-1d2a9a1de8b5', email: 'person@example.com' } as User
+const user = { id: '27559750-23b1-45cc-9160-1d2a9a1de8b5', email: 'gourav.finance@gmail.com' } as User
 
 function makeTransport(initial?: {
   profile?: Record<string, unknown> | null

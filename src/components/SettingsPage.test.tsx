@@ -23,7 +23,7 @@ vi.mock('../lib/reset', () => ({ clearLocalData: mocks.clearLocalData, clearClou
 import { SettingsPage } from './SettingsPage'
 
 const settings: AppSettings = { id: 'profile', currency: 'USD', monthlyLimitMinor: 250000, onboardingComplete: true, theme: 'system', recentCategoryIds: [], updatedAt: '2026-10-27T12:00:00.000Z' }
-const session = { user: { id: 'user-one', email: 'person@example.com' } } as Session
+const session = { user: { id: 'user-one', email: 'gourav.finance@gmail.com' } } as Session
 
 describe('Settings cloud sync', () => {
   beforeEach(() => {
@@ -45,7 +45,7 @@ describe('Settings cloud sync', () => {
 
     await waitFor(() => expect(mocks.syncAll).toHaveBeenCalledWith(session.user))
     expect(await screen.findByText('Up to date')).toBeInTheDocument()
-    expect(screen.getByText(/person@example.com/)).toBeInTheDocument()
+    expect(screen.getByText(/gourav.finance@gmail.com/)).toBeInTheDocument()
     expect(onChanged).toHaveBeenCalled()
   })
 
