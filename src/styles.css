@@ -99,10 +99,15 @@ h1 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spac
 .section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 18px; }
 .section-heading h2 { margin: 0; font-size: 21px; }
 .text-button { border: 0; color: var(--green); background: transparent; font-weight: 700; }
-.filter-bar { display: flex; gap: 12px; margin-bottom: 16px; }
+.filter-bar { display: grid; grid-template-columns: minmax(220px, 1fr) auto; gap: 12px; margin-bottom: 16px; }
 .search-box { flex: 1; min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid var(--line); border-radius: 13px; background: white; }
 .search-box input { min-height: 42px; padding: 0; border: 0; }
-.filter-bar select { width: 160px; }
+.filter-controls { display: flex; gap: 8px; }
+.filter-controls select { width: 150px; min-height: 48px; }
+.custom-date-range { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.custom-date-range label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.custom-date-range input { width: 160px; min-height: 42px; }
+.activity-summary { min-height: 32px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
 .transaction-groups > section + section { margin-top: 24px; }
 .transaction-groups h3 { margin: 0 0 8px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .transaction-list { display: grid; }
@@ -261,8 +266,12 @@ label small { color: var(--muted); font-weight: 500; }
   .stat-grid article:last-child { grid-column: 1 / -1; }
   .panel { padding: 18px; }
   .desktop-action { display: none; }
-  .filter-bar { align-items: stretch; flex-direction: column; }
-  .filter-bar select { width: 100%; }
+  .filter-bar { display: block; }
+  .filter-controls { margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .filter-controls select { flex: 0 0 145px; width: 145px; }
+  .custom-date-range { margin-top: 8px; justify-content: stretch; }
+  .custom-date-range label { flex: 1; display: grid; gap: 5px; }
+  .custom-date-range input { width: 100%; }
   .transaction-row { grid-template-columns: 40px 1fr auto 28px; gap: 9px; }
   .amount { font-size: 13px; }
   .dialog-content { top: auto; left: 0; bottom: 0; width: 100%; max-height: 94vh; padding: 24px 20px max(24px, env(safe-area-inset-bottom)); transform: none; border-radius: 26px 26px 0 0; }

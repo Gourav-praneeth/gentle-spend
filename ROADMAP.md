@@ -53,7 +53,7 @@ Last updated: October 27, 2026
 - ✅ Transaction editing and soft deletion with undo.
 - ✅ Activity history grouped by date.
 - ✅ Search and transaction-type filters.
-- 🔜 Date-range and category filters.
+- ✅ Category, month-shortcut, and custom date-range filters.
 - ✅ Recently used categories for faster entry.
 - ✅ Device-local quick-add templates for frequently repeated expenses.
 - 💭 Home-screen shortcut or install action that opens directly into quick add.
@@ -136,6 +136,7 @@ Last updated: October 27, 2026
 - October 2026 — Added account-bound sync safeguards, returning-account hydration tests, and automatic retry when connectivity returns.
 - October 2026 — Confirmed the hosted app recognizes an existing Google session and completes a manual production sync.
 - October 2026 — Added opt-in, device-local quick-add templates that prefill a transaction for confirmation.
+- October 2026 — Added combined activity filters for category, type, search, month shortcuts, and custom date ranges.
 
 ## Maintenance checklist
 
