@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   signInWithOAuth: vi.fn(),
   signOut: vi.fn(),
   syncAll: vi.fn(),
+  clearLocalData: vi.fn(),
+  clearCloudData: vi.fn(),
 }))
 
 vi.mock('../lib/supabase', () => ({
@@ -16,6 +18,7 @@ vi.mock('../lib/supabase', () => ({
   supabase: { auth: { getSession: mocks.getSession, onAuthStateChange: mocks.onAuthStateChange, signInWithOAuth: mocks.signInWithOAuth, signOut: mocks.signOut } },
 }))
 vi.mock('../lib/sync', () => ({ syncAll: mocks.syncAll }))
+vi.mock('../lib/reset', () => ({ clearLocalData: mocks.clearLocalData, clearCloudData: mocks.clearCloudData }))
 
 import { SettingsPage } from './SettingsPage'
 
@@ -30,6 +33,8 @@ describe('Settings cloud sync', () => {
     mocks.signInWithOAuth.mockResolvedValue({ error: null })
     mocks.signOut.mockResolvedValue({ error: null })
     mocks.syncAll.mockResolvedValue(undefined)
+    mocks.clearLocalData.mockResolvedValue(undefined)
+    mocks.clearCloudData.mockResolvedValue(undefined)
   })
 
   it('synchronizes an existing session when Settings opens', async () => {
@@ -65,5 +70,18 @@ describe('Settings cloud sync', () => {
 
     expect(await screen.findByText('Needs attention')).toBeInTheDocument()
     expect(screen.getByText('Provider unavailable')).toBeInTheDocument()
+  })
+
+  it('requires typed confirmation before clearing device data', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
+    const onChanged = vi.fn().mockResolvedValue(undefined)
+    render(<SettingsPage settings={settings} categories={[]} onChanged={onChanged} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Start fresh' }))
+    const deleteButton = screen.getByRole('button', { name: 'Delete data' })
+    expect(deleteButton).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
+    fireEvent.click(deleteButton)
+    await waitFor(() => expect(mocks.clearLocalData).toHaveBeenCalled())
+    expect(onChanged).toHaveBeenCalled()
   })
 })

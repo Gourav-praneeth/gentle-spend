@@ -57,6 +57,7 @@ Last updated: October 27, 2026
 - ✅ Recently used categories for faster entry.
 - ✅ Device-local quick-add templates for frequently repeated expenses.
 - ✅ Custom category creation, editing, archiving, and restoring.
+- ✅ Guarded start-fresh controls for local and signed-in cloud data.
 - 💭 Home-screen shortcut or install action that opens directly into quick add.
 
 ### Budgets and dashboard
@@ -139,6 +140,7 @@ Last updated: October 27, 2026
 - October 2026 — Added opt-in, device-local quick-add templates that prefill a transaction for confirmation.
 - October 2026 — Added combined activity filters for category, type, search, month shortcuts, and custom date ranges.
 - October 2026 — Added category management while preserving archived categories in transaction history.
+- October 2026 — Added typed-confirmation data reset controls for this device or a signed-in synced workspace.
 
 ## Maintenance checklist
 
