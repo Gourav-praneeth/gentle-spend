@@ -86,21 +86,22 @@ Last updated: October 27, 2026
 - ✅ Optional Google authentication through Supabase.
 - ✅ PKCE OAuth flow with the full GitHub Pages callback path.
 - ✅ Anonymous local records retain their UUIDs when synchronized.
+- ✅ Local workspaces are bound to their first connected account and cannot be uploaded into a different account.
 - ✅ Per-user row-level security migration.
 - ✅ Updated timestamps, deletion tombstones, and latest-write-wins conflict handling.
-- ✅ Local, offline, syncing, synced, and failed states with manual retry.
+- ✅ Local, offline, syncing, synced, and failed states with manual and automatic reconnect retry.
+- ✅ Integration coverage for anonymous migration, returning-account hydration, offline behavior, deletion tombstones, and account isolation.
 - 🧪 Validate account migration and multi-device conflict behavior with production Supabase accounts.
-- 🧪 Expand integration and Playwright coverage for live authentication, offline mutations, retry, and recovery.
+- 🧪 Expand Playwright coverage for the live OAuth provider and multi-device recovery.
 
 ## Upcoming implementation order
 
 1. Validate Google sign-in, first sync, sign-out, and sign-in recovery against the production Supabase project.
-2. Add automated coverage for authentication callbacks and anonymous-to-account synchronization boundaries.
-3. Add quick-add templates for common expenses without silently categorizing transactions.
-4. Add category management while preserving transaction history.
-5. Add a carefully confirmed data-reset flow for users who want to start over.
-6. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
-7. Review PWA installation guidance and an optional quick-add launch shortcut.
+2. Add quick-add templates for common expenses without silently categorizing transactions.
+3. Add category management while preserving transaction history.
+4. Add a carefully confirmed data-reset flow for users who want to start over.
+5. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
+6. Review PWA installation guidance and an optional quick-add launch shortcut.
 
 ## Deferred beyond MVP
 
@@ -132,6 +133,7 @@ Last updated: October 27, 2026
 - October 2026 — Added optional Supabase Google authentication, per-user row-level security, and synchronization.
 - October 2026 — Switched OAuth to PKCE and corrected the production callback to include `/gentle-spend/`.
 - October 2026 — Removed all demo-data entry points so new workspaces never begin with prefilled financial activity.
+- October 2026 — Added account-bound sync safeguards, returning-account hydration tests, and automatic retry when connectivity returns.
 
 ## Maintenance checklist
 

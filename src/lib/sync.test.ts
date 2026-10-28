@@ -1,4 +1,30 @@
-import { pickLatest } from './sync'
+import type { User } from '@supabase/supabase-js'
+import { db } from './db'
+import { finishOnboarding, loadSnapshot, saveTransaction } from './repository'
+import { pickLatest, syncAll, type SyncTable, type SyncTransport } from './sync'
+
+const user = { id: '27559750-23b1-45cc-9160-1d2a9a1de8b5', email: 'person@example.com' } as User
+
+function makeTransport(initial?: {
+  profile?: Record<string, unknown> | null
+  rows?: Partial<Record<SyncTable, Record<string, unknown>[]>>
+}) {
+  let profile = initial?.profile ?? null
+  const rows: Record<SyncTable, Record<string, unknown>[]> = {
+    categories: initial?.rows?.categories ?? [],
+    category_budgets: initial?.rows?.category_budgets ?? [],
+    recurring_rules: initial?.rows?.recurring_rules ?? [],
+    transactions: initial?.rows?.transactions ?? [],
+  }
+  const calls = { loadProfile: 0, saveProfile: 0, loadRows: 0, saveRows: 0 }
+  const transport: SyncTransport = {
+    async loadProfile() { calls.loadProfile += 1; return { data: profile, error: null } },
+    async saveProfile(next) { calls.saveProfile += 1; profile = next; return { error: null } },
+    async loadRows(table) { calls.loadRows += 1; return { data: rows[table], error: null } },
+    async saveRows(table, next) { calls.saveRows += 1; rows[table] = next; return { error: null } },
+  }
+  return { calls, get profile() { return profile }, rows, transport }
+}
 
 describe('sync conflict resolution', () => {
   it('keeps the record with the newest update timestamp', () => {
@@ -6,5 +32,70 @@ describe('sync conflict resolution', () => {
     const remote = { id: 'one', updatedAt: '2026-10-16T11:00:00.000Z', value: 'remote' }
     expect(pickLatest(local, remote).value).toBe('remote')
     expect(pickLatest(remote, local).value).toBe('remote')
+  })
+})
+
+describe('account synchronization', () => {
+  beforeEach(async () => { await db.delete(); await db.open() })
+  afterAll(async () => { await db.delete() })
+
+  it('migrates anonymous records to the first connected account without changing IDs', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Market', note: '', occurredAt: '2026-10-27T12:00:00.000Z' })
+    const cloud = makeTransport()
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    expect(cloud.profile).toMatchObject({ id: user.id, currency: 'USD', monthly_limit_minor: 300000 })
+    expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ id: transaction.id, user_id: user.id, merchant: 'Market' }))
+    expect((await db.settings.get('profile'))?.ownerId).toBe(user.id)
+    expect((await db.transactions.get(transaction.id))?.ownerId).toBe(user.id)
+  })
+
+  it('hydrates a returning account when the local workspace is empty', async () => {
+    const cloud = makeTransport({
+      profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'dark', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null },
+      rows: {
+        categories: [{ id: 'e6f28521-574c-4a43-a983-9a975c0c25d8', user_id: user.id, name: 'Groceries', icon: 'ShoppingBasket', color: '#72976f', type: 'expense', archived: false, updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null }],
+        transactions: [{ id: 'a4a0b1d7-5f0f-4ffd-98ec-38881103476b', user_id: user.id, type: 'expense', amount_minor: 4250, currency: 'USD', category_id: 'e6f28521-574c-4a43-a983-9a975c0c25d8', merchant: 'Market', note: '', occurred_at: '2026-10-27T12:00:00.000Z', recurrence_id: null, recurrence_occurrence: null, created_at: '2026-10-27T12:00:00.000Z', updated_at: '2026-10-27T12:00:00.000Z', deleted_at: null }],
+      },
+    })
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    const snapshot = await loadSnapshot()
+    expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'dark' })
+    expect(snapshot.transactions).toHaveLength(1)
+    expect(snapshot.transactions[0]).toMatchObject({ amountMinor: 4250, merchant: 'Market', ownerId: user.id })
+  })
+
+  it('never uploads a workspace owned by a different account', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    await db.settings.update('profile', { ownerId: 'another-user' })
+    const cloud = makeTransport()
+
+    await expect(syncAll(user, { online: true, transport: cloud.transport })).rejects.toThrow(/another Google account/i)
+    expect(cloud.calls.loadProfile).toBe(0)
+    expect(cloud.calls.saveRows).toBe(0)
+    expect((await db.settings.get('profile'))?.ownerId).toBe('another-user')
+  })
+
+  it('stops before contacting the cloud while offline', async () => {
+    const cloud = makeTransport()
+    await expect(syncAll(user, { online: false, transport: cloud.transport })).rejects.toThrow('You are offline.')
+    expect(cloud.calls).toEqual({ loadProfile: 0, saveProfile: 0, loadRows: 0, saveRows: 0 })
+  })
+
+  it('preserves a newer remote deletion tombstone', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ id: 'c770dc1a-2226-437c-bb22-9ad860a9e963', type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Market', note: '', occurredAt: '2026-10-27T12:00:00.000Z', createdAt: '2026-10-27T12:00:00.000Z' })
+    const cloud = makeTransport({ rows: { transactions: [{ id: transaction.id, user_id: user.id, type: 'expense', amount_minor: 1299, currency: 'USD', category_id: category.id, merchant: 'Market', note: '', occurred_at: transaction.occurredAt, recurrence_id: null, recurrence_occurrence: null, created_at: transaction.createdAt, updated_at: '2099-10-27T13:00:00.000Z', deleted_at: '2099-10-27T13:00:00.000Z' }] } })
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    expect((await loadSnapshot()).transactions).toHaveLength(0)
+    expect((await db.transactions.get(transaction.id))?.deletedAt).toBe('2099-10-27T13:00:00.000Z')
   })
 })

@@ -4,6 +4,19 @@ import { supabase } from './supabase'
 import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'failed' | 'offline'
+export type SyncTable = 'categories' | 'category_budgets' | 'recurring_rules' | 'transactions'
+
+export interface SyncTransport {
+  loadProfile: () => Promise<{ data: Record<string, unknown> | null; error: Error | null }>
+  saveProfile: (row: Record<string, unknown>) => Promise<{ error: Error | null }>
+  loadRows: (table: SyncTable) => Promise<{ data: Record<string, unknown>[]; error: Error | null }>
+  saveRows: (table: SyncTable, rows: Record<string, unknown>[]) => Promise<{ error: Error | null }>
+}
+
+export interface SyncOptions {
+  online?: boolean
+  transport?: SyncTransport
+}
 
 export function pickLatest<T extends { updatedAt: string }>(local: T, remote: T): T {
   return remote.updatedAt > local.updatedAt ? remote : local
@@ -22,11 +35,35 @@ function transactionFrom(row: Record<string, unknown>): Transaction { return { i
 function budgetFrom(row: Record<string, unknown>): CategoryBudget { return { id: String(row.id), ownerId: String(row.user_id), categoryId: String(row.category_id), month: String(row.month), limitMinor: Number(row.limit_minor), updatedAt: String(row.updated_at), deletedAt: row.deleted_at ? String(row.deleted_at) : undefined } }
 function recurringFrom(row: Record<string, unknown>): RecurringRule { return { id: String(row.id), ownerId: String(row.user_id), type: row.type as RecurringRule['type'], amountMinor: Number(row.amount_minor), currency: String(row.currency), categoryId: String(row.category_id), merchant: String(row.merchant), note: String(row.note ?? ''), frequency: row.frequency as RecurringRule['frequency'], startDate: String(row.start_date), nextDueDate: String(row.next_due_date), endDate: row.end_date ? String(row.end_date) : undefined, paused: Boolean(row.paused), updatedAt: String(row.updated_at), deletedAt: row.deleted_at ? String(row.deleted_at) : undefined } }
 
-async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: string }>(tableName: string, localItems: T[], fromRemote: (row: Record<string, unknown>) => T, put: (items: T[]) => Promise<unknown>, userId: string) {
-  if (!supabase) return
-  const { data, error } = await supabase.from(tableName).select('*')
+export function createSupabaseTransport(): SyncTransport | undefined {
+  const client = supabase
+  if (!client) return undefined
+  return {
+    async loadProfile() {
+      const { data, error } = await client.from('profiles').select('*').maybeSingle()
+      return { data: data as Record<string, unknown> | null, error }
+    },
+    async saveProfile(row) {
+      const { error } = await client.from('profiles').upsert(row)
+      return { error }
+    },
+    async loadRows(table) {
+      const { data, error } = await client.from(table).select('*')
+      return { data: (data ?? []) as Record<string, unknown>[], error }
+    },
+    async saveRows(table, rows) {
+      const { error } = await client.from(table).upsert(rows)
+      return { error }
+    },
+  }
+}
+
+async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: string }>(transport: SyncTransport, tableName: SyncTable, localItems: T[], fromRemote: (row: Record<string, unknown>) => T, put: (items: T[]) => Promise<unknown>, userId: string) {
+  const foreignItem = localItems.find((item) => item.ownerId && item.ownerId !== userId)
+  if (foreignItem) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
+  const { data, error } = await transport.loadRows(tableName)
   if (error) throw error
-  const remoteItems = (data as Record<string, unknown>[]).map(fromRemote)
+  const remoteItems = data.map(fromRemote)
   const merged = new Map<string, T>()
   for (const item of [...remoteItems, ...localItems]) {
     const owned = { ...item, ownerId: userId }
@@ -35,27 +72,34 @@ async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: s
   }
   const values = [...merged.values()]
   if (values.length) {
-    const { error: uploadError } = await supabase.from(tableName).upsert(values.map((item) => snake(item as unknown as Category | CategoryBudget | RecurringRule | Transaction, userId)))
+    const { error: uploadError } = await transport.saveRows(tableName, values.map((item) => snake(item as unknown as Category | CategoryBudget | RecurringRule | Transaction, userId)))
     if (uploadError) throw uploadError
     await put(values)
   }
 }
 
-export async function syncAll(user: User) {
-  if (!supabase) throw new Error('Cloud sync is not configured.')
-  if (!navigator.onLine) throw new Error('You are offline.')
-  const localSettings = await db.settings.get('profile')
-  const { data: profileData, error: profileError } = await supabase.from('profiles').select('*').maybeSingle()
+export async function syncAll(user: User, options: SyncOptions = {}) {
+  const transport = options.transport ?? createSupabaseTransport()
+  if (!transport) throw new Error('Cloud sync is not configured.')
+  if (!(options.online ?? navigator.onLine)) throw new Error('You are offline.')
+  const [localSettings, localCategories, localBudgets, localRecurring, localTransactions] = await Promise.all([
+    db.settings.get('profile'), db.categories.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.transactions.toArray(),
+  ])
+  const localRecords = [localSettings, ...localCategories, ...localBudgets, ...localRecurring, ...localTransactions]
+  if (localRecords.some((item) => item?.ownerId && item.ownerId !== user.id)) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
+  const { data: profileData, error: profileError } = await transport.loadProfile()
   if (profileError) throw profileError
   const remoteSettings: AppSettings | undefined = profileData ? { id: 'profile', ownerId: user.id, currency: String(profileData.currency), monthlyLimitMinor: Number(profileData.monthly_limit_minor), onboardingComplete: true, theme: profileData.theme as AppSettings['theme'], recentCategoryIds: [], updatedAt: String(profileData.updated_at), deletedAt: profileData.deleted_at ? String(profileData.deleted_at) : undefined } : undefined
   if (localSettings) {
     const settings = remoteSettings ? pickLatest({ ...localSettings, ownerId: user.id }, remoteSettings) : { ...localSettings, ownerId: user.id }
-    const { error } = await supabase.from('profiles').upsert({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
+    const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
     if (error) throw error
     await db.settings.put(settings)
+  } else if (remoteSettings) {
+    await db.settings.put(remoteSettings)
   }
-  await mergeTable('categories', await db.categories.toArray(), categoryFrom, (items) => db.categories.bulkPut(items), user.id)
-  await mergeTable('category_budgets', await db.budgets.toArray(), budgetFrom, (items) => db.budgets.bulkPut(items), user.id)
-  await mergeTable('recurring_rules', await db.recurring.toArray(), recurringFrom, (items) => db.recurring.bulkPut(items), user.id)
-  await mergeTable('transactions', await db.transactions.toArray(), transactionFrom, (items) => db.transactions.bulkPut(items), user.id)
+  await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => db.categories.bulkPut(items), user.id)
+  await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => db.budgets.bulkPut(items), user.id)
+  await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => db.recurring.bulkPut(items), user.id)
+  await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => db.transactions.bulkPut(items), user.id)
 }

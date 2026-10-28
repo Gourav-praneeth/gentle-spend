@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { Cloud, CloudOff, LogOut, Moon, RefreshCw, ShieldCheck, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { updateSettings } from '../lib/repository'
 import { buildAuthRedirectUrl, isCloudConfigured, supabase } from '../lib/supabase'
 import { syncAll, type SyncStatus } from '../lib/sync'
@@ -10,18 +10,27 @@ export function SettingsPage({ settings, onChanged }: { settings: AppSettings; o
   const [session, setSession] = useState<Session | null>(null)
   const [status, setStatus] = useState<SyncStatus>(navigator.onLine ? 'local' : 'offline')
   const [message, setMessage] = useState('Your data is saved on this device.')
+  const syncUser = useCallback(async (user: NonNullable<Session['user']>) => {
+    setStatus('syncing'); setMessage('Syncing your latest changes…')
+    try { await syncAll(user); await onChanged(); setStatus('synced'); setMessage(`Synced just now as ${user.email ?? 'your Google account'}.`) } catch (error) { setStatus(navigator.onLine ? 'failed' : 'offline'); setMessage(error instanceof Error ? error.message : 'Sync could not finish.') }
+  }, [onChanged])
   useEffect(() => {
     if (!supabase) return
     void supabase.auth.getSession().then(({ data }) => { setSession(data.session); if (data.session?.user) window.setTimeout(() => void syncUser(data.session!.user), 0) })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => { setSession(next); if (next?.user) window.setTimeout(() => void syncUser(next.user), 0) })
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'INITIAL_SESSION') return
+      setSession(next)
+      if (next?.user) window.setTimeout(() => void syncUser(next.user), 0)
+      else { setStatus(navigator.onLine ? 'local' : 'offline'); setMessage('Your data is saved on this device.') }
+    })
     return () => data.subscription.unsubscribe()
-    // Authentication is the external subscription; syncUser intentionally uses current component setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  async function syncUser(user: NonNullable<Session['user']>) {
-    setStatus('syncing'); setMessage('Syncing your latest changes…')
-    try { await syncAll(user); await onChanged(); setStatus('synced'); setMessage(`Synced just now as ${user.email ?? 'your Google account'}.`) } catch (error) { setStatus(navigator.onLine ? 'failed' : 'offline'); setMessage(error instanceof Error ? error.message : 'Sync could not finish.') }
-  }
+  }, [syncUser])
+  useEffect(() => {
+    if (!session?.user) return
+    const retry = () => void syncUser(session.user)
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [session, syncUser])
   async function sync() { if (session?.user) await syncUser(session.user) }
   async function signIn() {
     const { error } = await supabase!.auth.signInWithOAuth({
