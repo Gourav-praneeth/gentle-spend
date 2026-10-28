@@ -91,12 +91,13 @@ Last updated: October 27, 2026
 - ✅ Updated timestamps, deletion tombstones, and latest-write-wins conflict handling.
 - ✅ Local, offline, syncing, synced, and failed states with manual and automatic reconnect retry.
 - ✅ Integration coverage for anonymous migration, returning-account hydration, offline behavior, deletion tombstones, and account isolation.
+- ✅ Hosted Google session recognition and manual production synchronization validated.
 - 🧪 Validate account migration and multi-device conflict behavior with production Supabase accounts.
 - 🧪 Expand Playwright coverage for the live OAuth provider and multi-device recovery.
 
 ## Upcoming implementation order
 
-1. Validate Google sign-in, first sync, sign-out, and sign-in recovery against the production Supabase project.
+1. Validate sign-out, sign-in recovery, and a second-device restore against the production Supabase project.
 2. Add quick-add templates for common expenses without silently categorizing transactions.
 3. Add category management while preserving transaction history.
 4. Add a carefully confirmed data-reset flow for users who want to start over.
@@ -134,6 +135,7 @@ Last updated: October 27, 2026
 - October 2026 — Switched OAuth to PKCE and corrected the production callback to include `/gentle-spend/`.
 - October 2026 — Removed all demo-data entry points so new workspaces never begin with prefilled financial activity.
 - October 2026 — Added account-bound sync safeguards, returning-account hydration tests, and automatic retry when connectivity returns.
+- October 2026 — Confirmed the hosted app recognizes an existing Google session and completes a manual production sync.
 
 ## Maintenance checklist
 
