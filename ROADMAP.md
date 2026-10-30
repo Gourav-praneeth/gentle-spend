@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: October 28, 2026
+Last updated: October 30, 2026
 
 ## Status legend
 
@@ -30,6 +30,7 @@ Last updated: October 28, 2026
 - ✅ React, TypeScript, Vite, and responsive PWA foundation.
 - ✅ Mobile bottom navigation and desktop sidebar navigation.
 - ✅ Warm visual system, accessible touch targets, responsive layouts, and dark mode.
+- ✅ WCAG AA dark-mode contrast for primary actions, recurring items, and their mobile controls.
 - ✅ IndexedDB local persistence and offline app shell.
 - ✅ Installable web manifest and service worker.
 - ✅ Empty first-use experience with no prefilled financial records.
@@ -144,6 +145,7 @@ Last updated: October 28, 2026
 - October 2026 — Added typed-confirmation data reset controls for this device or a signed-in synced workspace.
 - October 2026 — Completed the Priority 1 responsive design audit with clean phone, tablet, and desktop measurements.
 - October 2026 — Added local-first custom app colors with contrast-safe derived tokens while keeping financial red, green, amber, and category colors semantic.
+- October 2026 — Reworked dark-mode action and recurring surfaces after mobile review, with automated 4.5:1 contrast checks.
 
 ## Maintenance checklist
 

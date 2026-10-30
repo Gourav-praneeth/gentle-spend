@@ -28,6 +28,13 @@ describe('app accent colors', () => {
     expect(contrastRatio(tokens.accentSoftInk, tokens.accentSoft)).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(ACCENT_PRESETS)('keeps the $name hero action readable in light and dark modes', ({ value }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const tokens = deriveAccentTokens(value, mode)
+      expect(contrastRatio(tokens.accentStrong, tokens.accentContrast)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('mixes colors without accepting out-of-range amounts', () => {
     expect(mixColors('#000000', '#FFFFFF', 0.5)).toBe('#808080')
     expect(mixColors('#000000', '#FFFFFF', 2)).toBe('#FFFFFF')

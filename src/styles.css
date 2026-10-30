@@ -9,6 +9,7 @@
   --muted: #6c766f;
   --paper: #fbfcfa;
   --line: #e5e3dc;
+  --surface-raised: #ffffff;
   --accent: #255f4b;
   --accent-ink: #255f4b;
   --accent-contrast: #ffffff;
@@ -27,18 +28,19 @@
   --muted: #9da9a1;
   --paper: #16251f;
   --line: #314039;
+  --surface-raised: #1b2c25;
   background: #101914;
   color: var(--ink);
 }
 :root[data-theme="dark"] body { background: #101914; }
 :root[data-theme="dark"] .sidebar, :root[data-theme="dark"] .mobile-nav { background: rgba(22,37,31,.94); }
-:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea, :root[data-theme="dark"] .search-box, :root[data-theme="dark"] .dropdown-content, :root[data-theme="dark"] .category-options button { color: var(--ink); background: #1b2c25; }
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea, :root[data-theme="dark"] .search-box, :root[data-theme="dark"] .dropdown-content, :root[data-theme="dark"] .category-options button { color: var(--ink); background: var(--surface-raised); }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { color-scheme: dark; --ink: #e7eee9; --muted: #9da9a1; --paper: #16251f; --line: #314039; background: #101914; color: var(--ink); }
+  :root:not([data-theme="light"]) { color-scheme: dark; --ink: #e7eee9; --muted: #9da9a1; --paper: #16251f; --line: #314039; --surface-raised: #1b2c25; background: #101914; color: var(--ink); }
   :root:not([data-theme="light"]) body { background: #101914; }
   :root:not([data-theme="light"]) .sidebar, :root:not([data-theme="light"]) .mobile-nav { background: rgba(22,37,31,.94); }
-  :root:not([data-theme="light"]) input, :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) textarea, :root:not([data-theme="light"]) .search-box, :root:not([data-theme="light"]) .dropdown-content, :root:not([data-theme="light"]) .category-options button { color: var(--ink); background: #1b2c25; }
+  :root:not([data-theme="light"]) input, :root:not([data-theme="light"]) select, :root:not([data-theme="light"]) textarea, :root:not([data-theme="light"]) .search-box, :root:not([data-theme="light"]) .dropdown-content, :root:not([data-theme="light"]) .category-options button { color: var(--ink); background: var(--surface-raised); }
 }
 
 * { box-sizing: border-box; }
@@ -92,11 +94,11 @@ h1 { margin: 0; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spac
 .hero-card p { margin: 0 0 8px; color: var(--accent-contrast-muted); font-weight: 600; }
 .hero-card strong { display: block; font-size: clamp(50px, 8vw, 82px); line-height: 1; letter-spacing: -.06em; }
 .hero-card span { display: block; margin-top: 14px; color: var(--accent-contrast-muted); }
-.hero-card button { flex: 0 0 auto; padding: 14px 20px; border: 0; border-radius: 14px; color: var(--accent-ink); background: var(--paper); font-weight: 750; }
+.hero-card button { flex: 0 0 auto; padding: 14px 20px; border: 0; border-radius: 14px; color: var(--accent-strong); background: var(--accent-contrast); font-weight: 750; }
 .hero-card button { display: inline-flex; align-items: center; gap: 7px; }
 .hero-card.negative { color: white; background: #7c4c40; box-shadow: 0 20px 50px rgba(124,76,64,.22); }
 .hero-card.negative p, .hero-card.negative span { color: #f2d8d0; }
-.hero-card.negative button { color: #6f3f35; }
+.hero-card.negative button { color: #6f3f35; background: #ffffff; }
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
 .stat-grid article { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
 .stat-grid span, .stat-grid small { display: block; color: var(--muted); }
@@ -198,19 +200,19 @@ label small { color: var(--muted); font-weight: 500; }
 .progress-root { width: min(340px, 100%); height: 5px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: #e9e8e2; }
 .progress-indicator { width: 100%; height: 100%; background: var(--accent); transition: transform .3s ease; }
 .progress-indicator.over { background: #c16a59; }
-.small-action { padding: 8px 10px; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 9px; color: var(--accent-ink); background: transparent; font-size: 12px; font-weight: 700; }
+.small-action { min-height: 44px; padding: 8px 10px; display: flex; align-items: center; gap: 5px; border: 0; border-radius: 9px; color: var(--accent-ink); background: transparent; font-size: 12px; font-weight: 700; }
 .small-action:hover { background: var(--accent-soft); }
 .category-budget-edit { display: flex; gap: 6px; }
 .category-budget-edit input { width: 110px; min-height: 40px; }
 .category-budget-edit .button { min-height: 40px; padding: 8px 11px; }
-.recurring-panel { margin-bottom: 16px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid #d8e5dc; border-radius: 16px; background: #edf5ef; }
+.recurring-panel { margin-bottom: 16px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid var(--line); border-radius: 16px; color: var(--ink); background: var(--paper); }
 .recurring-panel > div, .recurring-actions, .recurring-chip { display: flex; align-items: center; gap: 9px; }
 .recurring-panel > div > div > strong, .recurring-panel > div > div > span { display: block; }
 .recurring-panel > div > div > span { margin-top: 2px; color: var(--muted); font-size: 12px; }
 .mini-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: var(--accent-ink); background: var(--accent-soft); }
 .recurring-actions { justify-content: flex-end; flex-wrap: wrap; }
-.recurring-chip { padding: 7px 8px 7px 11px; border-radius: 10px; background: white; color: var(--muted); font-size: 11px; }
-.recurring-chip button { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; color: var(--muted); background: transparent; }
+.recurring-chip { min-height: 44px; padding: 5px 6px 5px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface-raised); font-size: 12px; }
+.recurring-chip button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; color: var(--muted); background: transparent; }
 .dialog-content.compact { width: min(92vw, 540px); }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 9px; }
 .danger-button { margin-right: auto; color: #a24e41; background: #f8e7e2; }

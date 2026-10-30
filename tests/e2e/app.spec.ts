@@ -11,6 +11,25 @@ async function onboard(page: Page) {
   await expect(page.getByText('No transactions here yet.')).toBeVisible()
 }
 
+async function measuredContrast(page: Page, foregroundSelector: string, backgroundSelector = foregroundSelector) {
+  return page.evaluate(({ foregroundSelector, backgroundSelector }) => {
+    const foreground = document.querySelector(foregroundSelector)
+    const background = document.querySelector(backgroundSelector)
+    if (!foreground || !background) throw new Error('Could not find contrast target.')
+    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+    const luminance = (value: string) => {
+      const [red, green, blue] = channels(value).map((channel) => {
+        const normalized = channel / 255
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    }
+    const foregroundLuminance = luminance(getComputedStyle(foreground).color)
+    const backgroundLuminance = luminance(getComputedStyle(background).backgroundColor)
+    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
+  }, { foregroundSelector, backgroundSelector })
+}
+
 test('onboards and records an expense', async ({ page }) => {
   await onboard(page)
   await page.getByRole('button', { name: 'Add expense' }).click()
@@ -139,4 +158,26 @@ test('customizes and persists the app color across themes', async ({ page }, tes
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Reset to Gentle green' }).click()
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#255F4B')
+})
+
+test('keeps the dark home action and recurring panel easy to read', async ({ page }, testInfo) => {
+  await onboard(page)
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Dark' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
+
+  expect(await measuredContrast(page, '.hero-card button')).toBeGreaterThanOrEqual(4.5)
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-home.png`, fullPage: false })
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Activity' }).click()
+  await page.getByRole('button', { name: 'Create recurring' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill('Rent')
+  await dialog.getByLabel('Amount').fill('1600')
+  await dialog.getByRole('button', { name: 'Create recurring' }).click()
+  await expect(page.getByText('Rent · $1,600.00 monthly')).toBeVisible()
+
+  expect(await measuredContrast(page, '.recurring-panel strong', '.recurring-panel')).toBeGreaterThanOrEqual(4.5)
+  expect(await measuredContrast(page, '.recurring-chip span', '.recurring-chip')).toBeGreaterThanOrEqual(4.5)
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-contrast.png`, fullPage: false })
 })
