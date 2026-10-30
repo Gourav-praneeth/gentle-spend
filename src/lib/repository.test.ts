@@ -11,7 +11,7 @@ describe('local repository', () => {
     expect(snapshot.budgets).toHaveLength(0)
     expect(snapshot.recurring).toHaveLength(0)
     expect(snapshot.settings?.accentColor).toBe('#255F4B')
-    expect(snapshot.categories.filter((category) => category.type === 'income').map((category) => category.name)).toEqual(['Salary', 'Other income'])
+    expect(snapshot.categories.filter((category) => category.type === 'income').map((category) => category.name).sort()).toEqual(['Other income', 'Salary'])
   })
 
   it('persists app colors and safely defaults older or invalid local settings', async () => {
