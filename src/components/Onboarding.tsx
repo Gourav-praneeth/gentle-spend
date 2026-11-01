@@ -3,6 +3,7 @@ import { Check, ChevronRight, WalletCards } from 'lucide-react'
 import { defaultExpenseNames } from '../lib/defaults'
 import { finishOnboarding } from '../lib/repository'
 import { toMinorUnits } from '../lib/money'
+import { buildAuthRedirectUrl, isCloudConfigured } from '../lib/cloud-config'
 
 const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY']
 
@@ -12,11 +13,23 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
   const [limit, setLimit] = useState('2500')
   const [selected, setSelected] = useState<string[]>([...defaultExpenseNames])
   const [saving, setSaving] = useState(false)
+  const [restoreError, setRestoreError] = useState('')
 
   async function finish() {
     setSaving(true)
     await finishOnboarding(currency, toMinorUnits(limit), selected)
     await onComplete()
+  }
+
+  async function restore() {
+    setRestoreError('')
+    const { supabase } = await import('../lib/supabase')
+    if (!supabase) return setRestoreError('Cloud sync is not configured.')
+    const { error } = await supabase!.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: buildAuthRedirectUrl(window.location.origin, import.meta.env.BASE_URL) },
+    })
+    if (error) setRestoreError(error.message)
   }
 
   return (
@@ -53,6 +66,11 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
             {step === 2 ? (saving ? 'Setting up…' : 'Start tracking') : <>Continue <ChevronRight size={18} /></>}
           </button>
         </div>
+        {step === 0 && isCloudConfigured && <div className="restore-account">
+          <span>Already use GentleSpend on another device?</span>
+          <button className="text-button" onClick={() => void restore()} type="button">Restore with Google</button>
+          {restoreError && <p className="form-error" role="alert">{restoreError}</p>}
+        </div>}
       </div>
     </main>
   )

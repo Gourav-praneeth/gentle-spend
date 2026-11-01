@@ -70,6 +70,33 @@ describe('account synchronization', () => {
     expect(snapshot.transactions[0]).toMatchObject({ amountMinor: 4250, merchant: 'Market', ownerId: user.id })
   })
 
+  it('restores the newest records on a second device without creating duplicates', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ id: 'a4a0b1d7-5f0f-4ffd-98ec-38881103476b', type: 'expense', amountMinor: 4250, currency: 'USD', categoryId: category.id, merchant: 'First device market', note: '', occurredAt: '2026-10-30T12:00:00.000Z', createdAt: '2026-10-30T12:00:00.000Z' })
+    const cloud = makeTransport()
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    await db.delete()
+    await db.open()
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    let snapshot = await loadSnapshot()
+    expect(snapshot.settings).toMatchObject({ ownerId: user.id, onboardingComplete: true, monthlyLimitMinor: 300000 })
+    expect(snapshot.transactions).toEqual([expect.objectContaining({ id: transaction.id, merchant: 'First device market', ownerId: user.id })])
+
+    await saveTransaction({ ...snapshot.transactions[0], merchant: 'Updated on second device' })
+    await db.transactions.update(transaction.id, { updatedAt: '2099-10-30T13:00:00.000Z' })
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    await db.delete()
+    await db.open()
+    await syncAll(user, { online: true, transport: cloud.transport })
+    snapshot = await loadSnapshot()
+    expect(snapshot.transactions).toHaveLength(1)
+    expect(snapshot.transactions[0]).toMatchObject({ id: transaction.id, merchant: 'Updated on second device' })
+  })
+
   it('defaults older cloud profiles that do not have an accent color', async () => {
     const cloud = makeTransport({ profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'system', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null } })
 

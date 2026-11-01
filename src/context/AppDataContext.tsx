@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { loadSnapshot, materializeDueRecurring, type AppSnapshot } from '../lib/repository'
+import { isCloudConfigured } from '../lib/cloud-config'
 
 interface AppDataValue extends AppSnapshot {
   loading: boolean
@@ -12,17 +13,38 @@ const AppDataContext = createContext<AppDataValue>({ ...initial, loading: true, 
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<AppSnapshot>(initial)
   const [loading, setLoading] = useState(true)
+  const hydration = useRef<Promise<void> | null>(null)
   const refresh = useCallback(async () => {
     await materializeDueRecurring()
     const next = await loadSnapshot()
     setSnapshot(next)
     setLoading(false)
   }, [])
-  useEffect(() => {
-    void refresh()
-    window.addEventListener('online', refresh)
-    return () => window.removeEventListener('online', refresh)
+  const hydrate = useCallback(async () => {
+    if (hydration.current) return hydration.current
+    const pending = (async () => {
+      try {
+        if (isCloudConfigured && navigator.onLine) {
+          const [{ supabase }, { syncAll }] = await Promise.all([import('../lib/supabase'), import('../lib/sync')])
+          if (!supabase) return
+          const { data, error } = await supabase.auth.getSession()
+          if (error) throw error
+          if (data.session?.user) await syncAll(data.session.user)
+        }
+      } catch (error) {
+        console.warn('Cloud restore was unavailable; continuing with local data.', error)
+      } finally {
+        await refresh()
+      }
+    })()
+    hydration.current = pending
+    try { await pending } finally { hydration.current = null }
   }, [refresh])
+  useEffect(() => {
+    void hydrate()
+    window.addEventListener('online', hydrate)
+    return () => window.removeEventListener('online', hydrate)
+  }, [hydrate])
   const value = useMemo(() => ({ ...snapshot, loading, refresh }), [snapshot, loading, refresh])
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }

@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: October 30, 2026
+Last updated: October 31, 2026
 
 ## Status legend
 
@@ -96,6 +96,7 @@ Last updated: October 30, 2026
 - ✅ Local, offline, syncing, synced, and failed states with manual and automatic reconnect retry.
 - ✅ Integration coverage for anonymous migration, returning-account hydration, offline behavior, deletion tombstones, and account isolation.
 - ✅ Hosted Google session recognition and manual production synchronization validated.
+- 🧪 Clean-device account restoration now begins before onboarding, with a returning-user Google restore path and automated two-device round-trip coverage.
 - 🧪 Validate account migration and multi-device conflict behavior with production Supabase accounts.
 - 🧪 Expand Playwright coverage for the live OAuth provider and multi-device recovery.
 
