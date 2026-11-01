@@ -97,14 +97,15 @@ Last updated: October 31, 2026
 - ✅ Local, offline, syncing, synced, and failed states with manual and automatic reconnect retry.
 - ✅ Integration coverage for anonymous migration, returning-account hydration, offline behavior, deletion tombstones, and account isolation.
 - ✅ Hosted Google session recognition and manual production synchronization validated.
-- 🧪 Clean-device account restoration now begins before onboarding, with a returning-user Google restore path and automated two-device round-trip coverage.
-- 🧪 Validate account migration and multi-device conflict behavior with production Supabase accounts.
-- 🧪 Expand Playwright coverage for the live OAuth provider and multi-device recovery.
+- ✅ Clean-device account restoration begins before onboarding, with a returning-user Google restore path, automated two-device round-trip coverage, and a successful production restore.
+- ✅ Production sign-out, sign-in recovery, profile preferences, transactions, recurring rules, reload persistence, and duplicate prevention validated with Google and Supabase.
+- 🧪 Validate simultaneous multi-device edits and latest-write-wins conflict behavior with production Supabase accounts.
+- 🧪 Expand automated coverage beyond the current mocked OAuth and two-device synchronization flows where a safe live-provider test account becomes available.
 
 ## Upcoming implementation order
 
-1. Validate sign-out, sign-in recovery, and a second-device restore against the production Supabase project.
-2. Review PWA installation guidance and an optional quick-add launch shortcut.
+1. Review PWA installation guidance and an optional quick-add launch shortcut.
+2. Validate simultaneous multi-device conflict handling against the production Supabase project.
 3. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
 4. Evaluate additional insight ranges and user-selectable reporting periods.
 
@@ -148,6 +149,7 @@ Last updated: October 31, 2026
 - October 2026 — Added local-first custom app colors with contrast-safe derived tokens while keeping financial red, green, amber, and category colors semantic.
 - October 2026 — Reworked dark-mode action and recurring surfaces after mobile review, with automated 4.5:1 contrast checks.
 - October 2026 — Completed the accessibility pass with skip navigation, focus management, selected-control semantics, labelled charts and progress, live sync announcements, reduced-motion coverage, and automated WCAG A/AA browser scans.
+- October 2026 — Validated production clean-device restoration and sign-out/sign-in recovery with `gbhimava03@gmail.com`; synchronized settings, 44 transactions, and three recurring rules restored, while reloads generated no duplicates.
 
 ## Maintenance checklist
 
