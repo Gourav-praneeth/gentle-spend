@@ -32,6 +32,7 @@
     "zod": "latest"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "latest",
     "@playwright/test": "latest",
     "@tailwindcss/vite": "latest",

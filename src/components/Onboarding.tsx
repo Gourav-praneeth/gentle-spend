@@ -33,11 +33,11 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
   }
 
   return (
-    <main className="onboarding">
+    <main className="onboarding" id="main-content">
       <div className="onboarding-card">
         <div className="onboarding-brand"><span className="brand-mark"><WalletCards size={22} /></span> GentleSpend</div>
-        <div className="step-dots" aria-label={`Step ${step + 1} of 3`}>
-          {[0, 1, 2].map((index) => <i className={index <= step ? 'done' : ''} key={index} />)}
+        <div aria-label="Onboarding progress" aria-valuemax={3} aria-valuemin={1} aria-valuenow={step + 1} aria-valuetext={`Step ${step + 1} of 3`} className="step-dots" role="progressbar">
+          {[0, 1, 2].map((index) => <i aria-hidden="true" className={index <= step ? 'done' : ''} key={index} />)}
         </div>
         {step === 0 && <section>
           <p className="eyebrow">Your money, without the noise</p>
@@ -57,7 +57,7 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
           <p className="lede">Start with these. You can customize them anytime.</p>
           <div className="category-picker">{defaultExpenseNames.map((name) => {
             const active = selected.includes(name)
-            return <button className={active ? 'selected' : ''} key={name} onClick={() => setSelected(active ? selected.filter((item) => item !== name) : [...selected, name])} type="button">{active && <Check size={15} />}{name}</button>
+            return <button aria-pressed={active} className={active ? 'selected' : ''} key={name} onClick={() => setSelected(active ? selected.filter((item) => item !== name) : [...selected, name])} type="button">{active && <Check aria-hidden="true" size={15} />}{name}</button>
           })}</div>
         </section>}
         <div className="onboarding-actions">

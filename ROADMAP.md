@@ -31,6 +31,7 @@ Last updated: October 31, 2026
 - ✅ Mobile bottom navigation and desktop sidebar navigation.
 - ✅ Warm visual system, accessible touch targets, responsive layouts, and dark mode.
 - ✅ WCAG AA dark-mode contrast for primary actions, recurring items, and their mobile controls.
+- ✅ Accessibility pass for keyboard navigation, screen-reader semantics, reduced motion, WCAG A/AA scans, and 44px mobile touch targets.
 - ✅ IndexedDB local persistence and offline app shell.
 - ✅ Installable web manifest and service worker.
 - ✅ Empty first-use experience with no prefilled financial records.
@@ -103,10 +104,9 @@ Last updated: October 31, 2026
 ## Upcoming implementation order
 
 1. Validate sign-out, sign-in recovery, and a second-device restore against the production Supabase project.
-2. Complete an accessibility pass covering keyboard navigation, screen-reader labels, reduced motion, and contrast.
-3. Review PWA installation guidance and an optional quick-add launch shortcut.
-4. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
-5. Evaluate additional insight ranges and user-selectable reporting periods.
+2. Review PWA installation guidance and an optional quick-add launch shortcut.
+3. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
+4. Evaluate additional insight ranges and user-selectable reporting periods.
 
 ## Deferred beyond MVP
 
@@ -147,6 +147,7 @@ Last updated: October 31, 2026
 - October 2026 — Completed the Priority 1 responsive design audit with clean phone, tablet, and desktop measurements.
 - October 2026 — Added local-first custom app colors with contrast-safe derived tokens while keeping financial red, green, amber, and category colors semantic.
 - October 2026 — Reworked dark-mode action and recurring surfaces after mobile review, with automated 4.5:1 contrast checks.
+- October 2026 — Completed the accessibility pass with skip navigation, focus management, selected-control semantics, labelled charts and progress, live sync announcements, reduced-motion coverage, and automated WCAG A/AA browser scans.
 
 ## Maintenance checklist
 

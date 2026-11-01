@@ -72,7 +72,7 @@ export function SettingsPage({ settings, categories, onChanged }: { settings: Ap
     <section className="settings-grid">
       <article className="settings-card">
         <div className="settings-heading"><span className="mini-icon"><ShieldCheck /></span><div><h2>Backup & sync</h2><p>Optional and private to your account.</p></div></div>
-        <div className={`sync-state ${status}`}>{icon}<div><strong>{status === 'synced' ? 'Up to date' : status === 'syncing' ? 'Syncing' : status === 'failed' ? 'Needs attention' : status === 'offline' ? 'Offline' : 'This device only'}</strong><span>{message}</span></div></div>
+        <div aria-atomic="true" aria-live="polite" className={`sync-state ${status}`} role="status">{icon}<div><strong>{status === 'synced' ? 'Up to date' : status === 'syncing' ? 'Syncing' : status === 'failed' ? 'Needs attention' : status === 'offline' ? 'Offline' : 'This device only'}</strong><span>{message}</span></div></div>
         {!isCloudConfigured ? <div className="setup-note"><strong>Cloud sync is ready to configure.</strong><span>Add your Supabase URL and publishable key to <code>.env.local</code>, then enable Google in Supabase Auth.</span></div> : session ? <div className="settings-actions"><button className="button primary" disabled={status === 'syncing'} onClick={() => void sync()} type="button"><RefreshCw size={16} /> Sync now</button><button className="button ghost" onClick={() => void supabase?.auth.signOut()} type="button"><LogOut size={16} /> Sign out</button></div> : <button className="button google-button" onClick={() => void signIn()} type="button"><span>G</span> Continue with Google</button>}
       </article>
       <AppearanceSettings settings={settings} onChanged={onChanged} />

@@ -20,12 +20,25 @@ describe('onboarding account restore', () => {
 
   it('offers returning users a Google restore path', async () => {
     render(<Onboarding onComplete={vi.fn()} />)
+    expect(screen.getByRole('progressbar', { name: 'Onboarding progress' })).toHaveAttribute('aria-valuenow', '1')
     fireEvent.click(screen.getByRole('button', { name: 'Restore with Google' }))
 
     await waitFor(() => expect(mocks.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
       options: { redirectTo: 'http://localhost:3000/' },
     }))
+  })
+
+  it('announces selected starting categories', () => {
+    render(<Onboarding onComplete={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    fireEvent.change(screen.getByLabelText('Monthly spending plan'), { target: { value: '3000' } })
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    const groceries = screen.getByRole('button', { name: 'Groceries' })
+    expect(groceries).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(groceries)
+    expect(groceries).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('shows an OAuth launch error without hiding onboarding', async () => {

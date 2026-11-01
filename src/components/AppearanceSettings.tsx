@@ -19,7 +19,7 @@ export function AppearanceSettings({ settings, onChanged }: { settings: AppSetti
     </div>
     <div className="appearance-section">
       <div className="appearance-label"><strong>Theme</strong><span>Use your device setting or choose one.</span></div>
-      <div className="theme-options" aria-label="Theme preference">{(['system', 'light', 'dark'] as const).map((theme) => <button aria-pressed={settings.theme === theme} className={settings.theme === theme ? 'active' : ''} key={theme} onClick={() => void save({ theme })} type="button">{theme[0].toUpperCase() + theme.slice(1)}</button>)}</div>
+      <div className="theme-options" aria-label="Theme preference" role="group">{(['system', 'light', 'dark'] as const).map((theme) => <button aria-pressed={settings.theme === theme} className={settings.theme === theme ? 'active' : ''} key={theme} onClick={() => void save({ theme })} type="button">{theme[0].toUpperCase() + theme.slice(1)}</button>)}</div>
     </div>
     <div className="appearance-section accent-section">
       <div className="appearance-label"><strong>App color</strong><span>Updates buttons, highlights, and focus states.</span></div>

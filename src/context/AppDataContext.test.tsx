@@ -30,7 +30,7 @@ describe('app data cloud bootstrap', () => {
   afterAll(async () => { await db.delete() })
 
   it('synchronizes an existing session before showing a clean device', async () => {
-    const user = { id: 'returning-user', email: 'returning@example.com' }
+    const user = { id: 'returning-user', email: 'returning@gentlespend.app' }
     mocks.getSession.mockResolvedValue({ data: { session: { user } }, error: null })
     mocks.syncAll.mockResolvedValue(undefined)
 
