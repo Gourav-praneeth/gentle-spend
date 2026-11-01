@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function onboard(page: Page) {
-  await page.goto('/')
+async function onboard(page: Page, path = '/') {
+  await page.goto(path)
   await expect(page.getByRole('heading', { name: /make spending feel lighter/i })).toBeVisible()
   await page.getByRole('button', { name: /continue/i }).click()
   await page.getByLabel('Monthly spending plan').fill('3000')
@@ -180,4 +180,36 @@ test('keeps the dark home action and recurring panel easy to read', async ({ pag
   expect(await measuredContrast(page, '.recurring-panel strong', '.recurring-panel')).toBeGreaterThanOrEqual(4.5)
   expect(await measuredContrast(page, '.recurring-chip span', '.recurring-chip')).toBeGreaterThanOrEqual(4.5)
   await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-contrast.png`, fullPage: false })
+})
+
+test('opens a direct income shortcut after onboarding and consumes the action', async ({ page }) => {
+  await onboard(page)
+  await page.goto('/?action=add-income&source=shortcut')
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Income', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/source=shortcut/)
+  await expect(page).not.toHaveURL(/action=/)
+})
+
+test('offers install guidance, browser prompting, and quick-action guidance', async ({ page }, testInfo) => {
+  await onboard(page)
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt') as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: 'dismissed'; platform: string }> }
+    event.prompt = async () => { (window as typeof window & { installPrompted?: boolean }).installPrompted = true }
+    event.userChoice = Promise.resolve({ outcome: 'dismissed', platform: 'web' })
+    window.dispatchEvent(event)
+  })
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+
+  await page.getByRole('button', { name: 'Install GentleSpend' }).click()
+  await expect.poll(() => page.evaluate(() => (window as typeof window & { installPrompted?: boolean }).installPrompted)).toBe(true)
+  await expect(page.getByText(/Install canceled/i)).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Available app shortcuts' })).toContainText('Add expense')
+  await expect(page.getByRole('list', { name: 'Available app shortcuts' })).toContainText('Add income')
+  await expect(page.getByRole('link', { name: 'Add expense' })).toHaveAttribute('href', '?action=add-expense')
+  await expect(page.getByRole('link', { name: 'Add income' })).toHaveAttribute('href', '?action=add-income')
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.locator('.install-settings').screenshot({ path: `test-results/${testInfo.project.name}-install-settings.png` })
 })

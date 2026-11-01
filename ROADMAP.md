@@ -34,6 +34,8 @@ Last updated: October 31, 2026
 - ✅ Accessibility pass for keyboard navigation, screen-reader semantics, reduced motion, WCAG A/AA scans, and 44px mobile touch targets.
 - ✅ IndexedDB local persistence and offline app shell.
 - ✅ Installable web manifest and service worker.
+- ✅ Device-aware installation guidance and install prompt in Settings.
+- ✅ Installed-app shortcuts and direct launch links for adding an expense or income.
 - ✅ Empty first-use experience with no prefilled financial records.
 - ✅ GitHub Pages deployment at <https://gourav-praneeth.github.io/gentle-spend/>.
 - ✅ GitHub Actions build-and-deploy workflow.
@@ -61,7 +63,7 @@ Last updated: October 31, 2026
 - ✅ Device-local quick-add templates for frequently repeated expenses.
 - ✅ Custom category creation, editing, archiving, and restoring.
 - ✅ Guarded start-fresh controls for local and signed-in cloud data.
-- 💭 Home-screen shortcut or install action that opens directly into quick add.
+- ✅ Home-screen shortcuts and direct launch actions that open quick add as an expense or income.
 
 ### Budgets and dashboard
 
@@ -104,10 +106,9 @@ Last updated: October 31, 2026
 
 ## Upcoming implementation order
 
-1. Review PWA installation guidance and an optional quick-add launch shortcut.
-2. Validate simultaneous multi-device conflict handling against the production Supabase project.
-3. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
-4. Evaluate additional insight ranges and user-selectable reporting periods.
+1. Validate simultaneous multi-device conflict handling against the production Supabase project.
+2. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
+3. Evaluate additional insight ranges and user-selectable reporting periods.
 
 ## Deferred beyond MVP
 
@@ -150,6 +151,7 @@ Last updated: October 31, 2026
 - October 2026 — Reworked dark-mode action and recurring surfaces after mobile review, with automated 4.5:1 contrast checks.
 - October 2026 — Completed the accessibility pass with skip navigation, focus management, selected-control semantics, labelled charts and progress, live sync announcements, reduced-motion coverage, and automated WCAG A/AA browser scans.
 - October 2026 — Validated production clean-device restoration and sign-out/sign-in recovery with `gbhimava03@gmail.com`; synchronized settings, 44 transactions, and three recurring rules restored, while reloads generated no duplicates.
+- October 2026 — Added device-aware PWA installation guidance, installed-app expense and income shortcuts, and direct quick-entry launch URLs that preserve unrelated link parameters.
 
 ## Maintenance checklist
 

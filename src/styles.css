@@ -254,6 +254,20 @@ label small { color: var(--muted); font-weight: 500; }
 .setup-note strong, .setup-note span { display: block; }
 .setup-note span { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .setup-note code { padding: 1px 4px; border-radius: 4px; background: #eceae4; }
+.install-layout { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.install-guidance, .shortcut-guide { min-height: 178px; padding: 20px; display: flex; align-items: flex-start; justify-content: space-between; flex-direction: column; gap: 18px; border-radius: 16px; background: var(--surface-raised); }
+.install-guidance h3, .shortcut-guide h3 { margin: 0; font-size: 15px; }
+.install-guidance h3 + p, .shortcut-guide h3 + p, .install-note, .shortcut-note, .install-message { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.install-button { color: var(--accent-ink); border: 1px solid var(--accent); background: var(--accent-soft); }
+.install-status { margin: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; color: var(--positive); font-weight: 750; }
+.install-steps { margin: 0; padding: 0; display: grid; gap: 10px; list-style: none; }
+.install-steps li { min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 13px; }
+.install-steps svg { flex: 0 0 auto; color: var(--accent-ink); }
+.shortcut-list { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.shortcut-list a { min-height: 44px; padding: 8px 12px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--paper); font-size: 12px; font-weight: 700; text-decoration: none; }
+.shortcut-list a:hover { border-color: var(--accent); color: var(--accent-ink); }
+.shortcut-list svg { color: var(--accent-ink); }
+.shortcut-note { margin-top: auto; }
 .appearance-section { margin-top: 22px; }
 .appearance-section + .appearance-section { padding-top: 20px; border-top: 1px solid var(--line); }
 .appearance-label { display: grid; gap: 3px; }
@@ -355,6 +369,8 @@ label small { color: var(--muted); font-weight: 500; }
   .data-note .text-button { grid-column: 2; justify-self: start; padding: 0; }
   .settings-grid { grid-template-columns: 1fr; }
   .settings-card.full { grid-column: auto; }
+  .install-layout { grid-template-columns: 1fr; }
+  .install-guidance, .shortcut-guide { min-height: 0; }
   .category-groups { grid-template-columns: 1fr; }
   .category-manager-heading { align-items: flex-start; }
   .danger-zone { align-items: flex-start; flex-direction: column; }

@@ -8,6 +8,7 @@ import { clearCloudData, clearLocalData } from '../lib/reset'
 import type { AppSettings, Category } from '../lib/types'
 import { AppearanceSettings } from './AppearanceSettings'
 import { CategoryManager } from './CategoryManager'
+import { InstallSettings } from './InstallSettings'
 
 export function SettingsPage({ settings, categories, onChanged }: { settings: AppSettings; categories: Category[]; onChanged: () => Promise<void> }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -76,6 +77,7 @@ export function SettingsPage({ settings, categories, onChanged }: { settings: Ap
         {!isCloudConfigured ? <div className="setup-note"><strong>Cloud sync is ready to configure.</strong><span>Add your Supabase URL and publishable key to <code>.env.local</code>, then enable Google in Supabase Auth.</span></div> : session ? <div className="settings-actions"><button className="button primary" disabled={status === 'syncing'} onClick={() => void sync()} type="button"><RefreshCw size={16} /> Sync now</button><button className="button ghost" onClick={() => void supabase?.auth.signOut()} type="button"><LogOut size={16} /> Sign out</button></div> : <button className="button google-button" onClick={() => void signIn()} type="button"><span>G</span> Continue with Google</button>}
       </article>
       <AppearanceSettings settings={settings} onChanged={onChanged} />
+      <InstallSettings />
       <article className="settings-card full"><h2>Money settings</h2><dl><div><dt>Primary currency</dt><dd>{settings.currency}</dd></div><div><dt>Monthly plan</dt><dd>{new Intl.NumberFormat(undefined, { style: 'currency', currency: settings.currency }).format(settings.monthlyLimitMinor / 100)}</dd></div></dl><p className="section-copy">Currency changes are intentionally disabled in the MVP because historical transactions are never converted automatically.</p></article>
       <CategoryManager categories={categories} onChanged={onChanged} />
       <article className="settings-card full danger-zone"><div><h2>Start fresh</h2><p>Clear this workspace and return to onboarding. This cannot be undone.</p></div><button className="button danger-button" onClick={() => { setConfirmation(''); setResetScope('device'); setResetError(''); setResetOpen(true) }} type="button"><Trash2 size={16} /> Start fresh</button></article>

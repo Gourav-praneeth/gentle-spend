@@ -6,9 +6,9 @@ import { saveQuickTemplate, saveTransaction } from '../lib/repository'
 import type { Category, QuickTemplate, Transaction, TransactionType } from '../lib/types'
 import { CategoryIcon } from './CategoryIcon'
 
-interface Props { open: boolean; onOpenChange: (open: boolean) => void; categories: Category[]; currency: string; transaction?: Transaction; template?: QuickTemplate; onSaved: () => Promise<void>; returnFocusRef?: RefObject<HTMLElement | null> }
+interface Props { open: boolean; onOpenChange: (open: boolean) => void; categories: Category[]; currency: string; initialType?: TransactionType; transaction?: Transaction; template?: QuickTemplate; onSaved: () => Promise<void>; returnFocusRef?: RefObject<HTMLElement | null> }
 
-export function TransactionDialog({ open, onOpenChange, categories, currency, transaction, template, onSaved, returnFocusRef }: Props) {
+export function TransactionDialog({ open, onOpenChange, categories, currency, initialType, transaction, template, onSaved, returnFocusRef }: Props) {
   const [type, setType] = useState<TransactionType>('expense')
   const [amount, setAmount] = useState('')
   const [categoryId, setCategoryId] = useState('')
@@ -21,13 +21,13 @@ export function TransactionDialog({ open, onOpenChange, categories, currency, tr
 
   useEffect(() => {
     if (!open) return
-    const nextType = transaction?.type ?? template?.type ?? 'expense'
+    const nextType = transaction?.type ?? template?.type ?? initialType ?? 'expense'
     setType(nextType); setAmount(transaction ? fromMinorUnits(transaction.amountMinor) : template ? fromMinorUnits(template.amountMinor) : '')
     setCategoryId(transaction?.categoryId ?? template?.categoryId ?? categories.find((item) => item.type === nextType)?.id ?? '')
     setMerchant(transaction?.merchant ?? template?.merchant ?? ''); setNote(transaction?.note ?? template?.note ?? '')
     setDate(transaction?.occurredAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10))
     setSaveAsTemplate(false)
-  }, [open, transaction, template, categories])
+  }, [open, initialType, transaction, template, categories])
 
   useEffect(() => { if (!filtered.some((item) => item.id === categoryId)) setCategoryId(filtered[0]?.id ?? '') }, [filtered, categoryId])
 

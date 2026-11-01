@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { createPwaManifest } from './src/lib/pwaManifest.ts'
 
 const base = process.env.VITE_BASE_PATH ?? '/'
 
@@ -13,17 +14,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
-      manifest: {
-        name: 'GentleSpend',
-        short_name: 'GentleSpend',
-        description: 'A calm, private expense tracker.',
-        theme_color: '#f7f5f0',
-        background_color: '#f7f5f0',
-        display: 'standalone',
-        start_url: base,
-        scope: base,
-        icons: [{ src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
-      },
+      manifest: createPwaManifest(base),
       workbox: {
         navigateFallback: `${base}index.html`,
         globPatterns: ['**/*.{js,css,html,svg}'],

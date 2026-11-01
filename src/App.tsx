@@ -9,9 +9,10 @@ import { RecurringPanel } from './components/RecurringPanel'
 import { QuickTemplates } from './components/QuickTemplates'
 import { formatMoney, safeToSpend } from './lib/money'
 import { restoreTransaction, softDeleteTransaction } from './lib/repository'
-import type { QuickTemplate, Transaction } from './lib/types'
+import type { QuickTemplate, Transaction, TransactionType } from './lib/types'
 import { emptyTransactionFilters, filterTransactions, hasActiveTransactionFilters, type DatePreset } from './lib/filters'
 import { accentCssVariables, deriveAccentTokens } from './lib/accent'
+import { clearQuickActionFromUrl, quickActionFromUrl } from './lib/install'
 
 type Page = 'Home' | 'Activity' | 'Budgets' | 'Insights' | 'Settings'
 const nav = [{ label: 'Home', icon: Home }, { label: 'Activity', icon: CreditCard }, { label: 'Budgets', icon: Target }, { label: 'Insights', icon: BarChart3 }, { label: 'Settings', icon: Settings }] as const
@@ -22,6 +23,7 @@ export default function App() {
   const { settings, categories, transactions, budgets, recurring, templates, loading, refresh } = useAppData()
   const [page, setPage] = useState<Page>('Home')
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [quickType, setQuickType] = useState<TransactionType>('expense')
   const [editing, setEditing] = useState<Transaction>()
   const [template, setTemplate] = useState<QuickTemplate>()
   const [deleted, setDeleted] = useState<Transaction>()
@@ -59,15 +61,24 @@ export default function App() {
     previousPage.current = page
   }, [loading, page, settings?.onboardingComplete])
 
+  useEffect(() => {
+    if (loading || !settings?.onboardingComplete) return
+    const action = quickActionFromUrl(window.location.href)
+    if (!action) return
+    dialogTriggerRef.current = null
+    setEditing(undefined); setTemplate(undefined); setQuickType(action); setDialogOpen(true)
+    window.history.replaceState({}, '', clearQuickActionFromUrl(window.location.href))
+  }, [loading, settings?.onboardingComplete])
+
   if (loading) return <div aria-live="polite" className="splash" role="status"><span className="brand-mark"><WalletCards aria-hidden="true" /></span><p>Loading your pocket…</p></div>
   if (!settings?.onboardingComplete) return <Onboarding onComplete={refresh} />
   const remaining = safeToSpend(settings.monthlyLimitMinor, spent)
   function rememberDialogTrigger() { dialogTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null }
-  function startAdd() { rememberDialogTrigger(); setEditing(undefined); setTemplate(undefined); setDialogOpen(true) }
-  function startTemplate(next: QuickTemplate) { rememberDialogTrigger(); setEditing(undefined); setTemplate(next); setDialogOpen(true) }
+  function startAdd() { rememberDialogTrigger(); setEditing(undefined); setTemplate(undefined); setQuickType('expense'); setDialogOpen(true) }
+  function startTemplate(next: QuickTemplate) { rememberDialogTrigger(); setEditing(undefined); setTemplate(next); setQuickType(next.type); setDialogOpen(true) }
   async function remove(item: Transaction) { await softDeleteTransaction(item.id); setDeleted(item); await refresh() }
   async function undo() { if (!deleted) return; await restoreTransaction(deleted.id); setDeleted(undefined); await refresh() }
-  const edit = (item: Transaction) => { rememberDialogTrigger(); setTemplate(undefined); setEditing(item); setDialogOpen(true) }
+  const edit = (item: Transaction) => { rememberDialogTrigger(); setTemplate(undefined); setEditing(item); setQuickType(item.type); setDialogOpen(true) }
 
   return <div className="app-shell">
     <a className="skip-link" href="#main-content">Skip to main content</a>
@@ -83,7 +94,7 @@ export default function App() {
     </main>
     <button className="fab" aria-label="Add transaction" onClick={startAdd} type="button"><Plus /></button>
     <nav className="mobile-nav" aria-label="Mobile navigation">{nav.map(({ label, icon: Icon }) => <button aria-current={page === label ? 'page' : undefined} className={page === label ? 'active' : ''} key={label} onClick={() => setPage(label)} type="button"><Icon size={20} /><span>{label}</span></button>)}</nav>
-    <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} categories={categories} currency={settings.currency} transaction={editing} template={template} onSaved={refresh} returnFocusRef={dialogTriggerRef} />
+    <TransactionDialog open={dialogOpen} onOpenChange={setDialogOpen} categories={categories} currency={settings.currency} initialType={quickType} transaction={editing} template={template} onSaved={refresh} returnFocusRef={dialogTriggerRef} />
     {deleted && <div className="undo-toast"><span aria-live="polite" role="status">Transaction deleted</span><button onClick={() => void undo()} type="button">Undo</button><button aria-label="Dismiss deleted transaction message" onClick={() => setDeleted(undefined)} type="button">×</button></div>}
   </div>
 }
