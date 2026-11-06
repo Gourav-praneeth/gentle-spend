@@ -60,7 +60,12 @@ export function createSupabaseTransport(): SyncTransport | undefined {
   }
 }
 
-async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: string }>(transport: SyncTransport, tableName: SyncTable, localItems: T[], fromRemote: (row: Record<string, unknown>) => T, put: (items: T[]) => Promise<unknown>, userId: string) {
+interface MergeOptions<T> {
+  key?: (item: T) => string
+  resolve?: (existing: T, incoming: T) => T
+}
+
+async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: string }>(transport: SyncTransport, tableName: SyncTable, localItems: T[], fromRemote: (row: Record<string, unknown>) => T, put: (items: T[]) => Promise<unknown>, userId: string, options: MergeOptions<T> = {}) {
   const foreignItem = localItems.find((item) => item.ownerId && item.ownerId !== userId)
   if (foreignItem) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
   const { data, error } = await transport.loadRows(tableName)
@@ -69,8 +74,9 @@ async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: s
   const merged = new Map<string, T>()
   for (const item of [...remoteItems, ...localItems]) {
     const owned = { ...item, ownerId: userId }
-    const existing = merged.get(item.id)
-    merged.set(item.id, existing ? pickLatest(existing, owned) : owned)
+    const key = options.key?.(owned) ?? owned.id
+    const existing = merged.get(key)
+    merged.set(key, existing ? options.resolve?.(existing, owned) ?? pickLatest(existing, owned) : owned)
   }
   const values = [...merged.values()]
   if (values.length) {
@@ -80,6 +86,28 @@ async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: s
     if (canonicalError) throw canonicalError
     await put(canonicalRows.map(fromRemote).map((item) => ({ ...item, ownerId: userId })))
   }
+}
+
+function transactionMergeKey(item: Transaction): string {
+  return item.recurrenceOccurrence ? `occurrence:${item.recurrenceOccurrence}` : `id:${item.id}`
+}
+
+function resolveTransaction(existing: Transaction, incoming: Transaction): Transaction {
+  const latest = pickLatest(existing, incoming)
+  if (!existing.recurrenceOccurrence || existing.id === incoming.id) return latest
+  return { ...latest, id: existing.id, createdAt: existing.createdAt }
+}
+
+async function putCanonicalTransactions(database: PocketPulseDB, items: Transaction[]) {
+  await database.transaction('rw', database.transactions, async () => {
+    const canonicalByOccurrence = new Map(items.filter((item) => item.recurrenceOccurrence).map((item) => [item.recurrenceOccurrence, item.id]))
+    const localItems = await database.transactions.toArray()
+    const duplicateIds = localItems
+      .filter((item) => item.recurrenceOccurrence && canonicalByOccurrence.get(item.recurrenceOccurrence) !== item.id)
+      .map((item) => item.id)
+    if (duplicateIds.length) await database.transactions.bulkDelete(duplicateIds)
+    await database.transactions.bulkPut(items)
+  })
 }
 
 export async function syncAll(user: User, options: SyncOptions = {}) {
@@ -109,6 +137,6 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
   await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => database.categories.bulkPut(items), user.id)
   await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => database.budgets.bulkPut(items), user.id)
   await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => database.recurring.bulkPut(items), user.id)
-  await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => database.transactions.bulkPut(items), user.id)
+  await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => putCanonicalTransactions(database, items), user.id, { key: transactionMergeKey, resolve: resolveTransaction })
   if (localTemplates.some((item) => !item.ownerId)) await database.templates.bulkPut(localTemplates.map((item) => ({ ...item, ownerId: user.id })))
 }

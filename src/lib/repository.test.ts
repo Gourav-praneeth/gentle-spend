@@ -1,5 +1,5 @@
 import { db } from './db'
-import { deleteQuickTemplate, finishOnboarding, loadSnapshot, restoreTransaction, saveCategory, saveQuickTemplate, saveTransaction, setCategoryArchived, softDeleteTransaction, updateSettings } from './repository'
+import { deleteQuickTemplate, finishOnboarding, loadSnapshot, materializeDueRecurring, restoreTransaction, saveCategory, saveQuickTemplate, saveRecurringRule, saveTransaction, setCategoryArchived, softDeleteTransaction, toggleRecurringRule, updateSettings } from './repository'
 
 describe('local repository', () => {
   beforeEach(async () => { await db.delete(); await db.open(); await finishOnboarding('USD', 200000, ['Groceries']) })
@@ -64,5 +64,41 @@ describe('local repository', () => {
   it('keeps one active category for each transaction type', async () => {
     const expense = (await loadSnapshot()).categories.find((item) => item.type === 'expense')!
     await expect(setCategoryArchived(expense.id, true)).rejects.toThrow('Keep at least one expense category active.')
+  })
+
+  it('recovers every missed month once and preserves month-end schedules', async () => {
+    const category = (await loadSnapshot()).categories.find((item) => item.type === 'expense')!
+    const rule = await saveRecurringRule({ type: 'expense', amountMinor: 160000, currency: 'USD', categoryId: category.id, merchant: 'Rent', note: '', frequency: 'monthly', startDate: '2026-01-31', paused: false })
+
+    await materializeDueRecurring('2026-04-30')
+    await materializeDueRecurring('2026-04-30')
+
+    const occurrences = (await db.transactions.toArray()).map((item) => item.recurrenceOccurrence).sort()
+    expect(occurrences).toEqual([
+      `${rule.id}:2026-01-31`, `${rule.id}:2026-02-28`, `${rule.id}:2026-03-31`, `${rule.id}:2026-04-30`,
+    ])
+    expect(new Set((await db.transactions.toArray()).map((item) => item.id)).size).toBe(4)
+    expect((await db.recurring.get(rule.id))?.nextDueDate).toBe('2026-05-31')
+  })
+
+  it('catches up paused rules after they resume', async () => {
+    const category = (await loadSnapshot()).categories.find((item) => item.type === 'expense')!
+    const rule = await saveRecurringRule({ type: 'expense', amountMinor: 1499, currency: 'USD', categoryId: category.id, merchant: 'Streamly', note: '', frequency: 'monthly', startDate: '2026-01-15', paused: true })
+    await materializeDueRecurring('2026-03-20')
+    expect(await db.transactions.count()).toBe(0)
+
+    await toggleRecurringRule(rule.id, false)
+    await materializeDueRecurring('2026-03-20')
+    expect((await db.transactions.toArray()).map((item) => item.recurrenceOccurrence).sort()).toEqual([
+      `${rule.id}:2026-01-15`, `${rule.id}:2026-02-15`, `${rule.id}:2026-03-15`,
+    ])
+  })
+
+  it('resets the generation cursor when a recurring schedule changes', async () => {
+    const category = (await loadSnapshot()).categories.find((item) => item.type === 'expense')!
+    const rule = await saveRecurringRule({ type: 'expense', amountMinor: 1200, currency: 'USD', categoryId: category.id, merchant: 'Pass', note: '', frequency: 'monthly', startDate: '2026-01-10', paused: false })
+    await materializeDueRecurring('2026-02-20')
+    const edited = await saveRecurringRule({ ...rule, frequency: 'weekly', startDate: '2026-03-06', nextDueDate: '2026-03-10' })
+    expect(edited.nextDueDate).toBe('2026-03-06')
   })
 })

@@ -78,7 +78,8 @@ Last updated: November 5, 2026
 - ✅ Weekly, monthly, and yearly recurring income or expenses.
 - ✅ Start date, optional end date, pause, edit, and delete behavior.
 - ✅ Deterministic, idempotent occurrence generation when the app opens.
-- 🧪 Validate longer-term behavior across missed periods, timezone changes, and offline recovery.
+- ✅ Missed-period and offline catch-up with month-end and leap-day schedule anchoring.
+- ✅ Local-calendar generation across timezones, deterministic cross-device IDs, and legacy duplicate reconciliation.
 
 ### Insights and portability
 
@@ -106,8 +107,7 @@ Last updated: November 5, 2026
 
 ## Upcoming implementation order
 
-1. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
-2. Evaluate additional insight ranges and user-selectable reporting periods.
+1. Evaluate additional insight ranges and user-selectable reporting periods.
 
 ## Deferred beyond MVP
 
@@ -150,6 +150,7 @@ Last updated: November 5, 2026
 - October 2026 — Reworked dark-mode action and recurring surfaces after mobile review, with automated 4.5:1 contrast checks.
 - October 2026 — Completed the accessibility pass with skip navigation, focus management, selected-control semantics, labelled charts and progress, live sync announcements, reduced-motion coverage, and automated WCAG A/AA browser scans.
 - October 2026 — Validated production clean-device restoration and sign-out/sign-in recovery with `gbhimava03@gmail.com`; synchronized settings, 44 transactions, and three recurring rules restored, while reloads generated no duplicates.
+- November 2026 — Hardened recurring recovery across missed periods, month ends, leap years, timezone boundaries, paused rules, and concurrent offline devices.
 - October 2026 — Added device-aware PWA installation guidance, installed-app expense and income shortcuts, and direct quick-entry launch URLs that preserve unrelated link parameters.
 - November 2026 — Hardened multi-device synchronization with production database guards that reject stale upserts, canonical post-write reads, and automated simultaneous-edit, tombstone, and convergence coverage.
 

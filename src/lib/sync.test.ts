@@ -29,6 +29,10 @@ function makeTransport(initial?: {
       calls.saveRows += 1
       const merged = new Map(rows[table].map((item) => [String(item.id), item]))
       for (const item of next) {
+        if (table === 'transactions' && item.recurrence_occurrence) {
+          const collision = [...merged.values()].find((row) => row.recurrence_occurrence === item.recurrence_occurrence && row.id !== item.id)
+          if (collision) return { error: new Error('duplicate recurrence occurrence') }
+        }
         const current = merged.get(String(item.id))
         if (!current || String(item.updated_at) > String(current.updated_at)) merged.set(String(item.id), item)
       }
@@ -108,6 +112,23 @@ describe('account synchronization', () => {
     snapshot = await loadSnapshot()
     expect(snapshot.transactions).toHaveLength(1)
     expect(snapshot.transactions[0]).toMatchObject({ id: transaction.id, merchant: 'Updated on second device' })
+  })
+
+  it('reconciles legacy recurring duplicates by occurrence while preserving the cloud ID', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories.find((item) => item.type === 'expense')!
+    const occurrence = 'rule-one:2026-11-05'
+    const local = await saveTransaction({ id: 'b2a04b29-b97f-4e1d-a07e-a32654306ddd', type: 'expense', amountMinor: 1699, currency: 'USD', categoryId: category.id, merchant: 'Updated offline', note: '', occurredAt: '2026-11-05T12:00:00.000Z', recurrenceId: 'rule-one', recurrenceOccurrence: occurrence, createdAt: '2026-11-05T12:00:00.000Z' })
+    await db.transactions.update(local.id, { updatedAt: '2026-11-05T14:00:00.000Z' })
+    const cloudId = 'a4a0b1d7-5f0f-4ffd-98ec-38881103476b'
+    const cloud = makeTransport({ rows: { transactions: [{ id: cloudId, user_id: user.id, type: 'expense', amount_minor: 1499, currency: 'USD', category_id: category.id, merchant: 'Older cloud copy', note: '', occurred_at: '2026-11-05T12:00:00.000Z', recurrence_id: 'rule-one', recurrence_occurrence: occurrence, created_at: '2026-11-05T12:00:00.000Z', updated_at: '2026-11-05T13:00:00.000Z', deleted_at: null }] } })
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    expect(cloud.rows.transactions).toEqual([expect.objectContaining({ id: cloudId, merchant: 'Updated offline', recurrence_occurrence: occurrence })])
+    expect(await db.transactions.get(local.id)).toBeUndefined()
+    expect(await db.transactions.get(cloudId)).toMatchObject({ merchant: 'Updated offline', recurrenceOccurrence: occurrence })
+    expect((await db.transactions.where('recurrenceOccurrence').equals(occurrence).toArray())).toHaveLength(1)
   })
 
   it('converges simultaneous device edits on the newest timestamp', async () => {

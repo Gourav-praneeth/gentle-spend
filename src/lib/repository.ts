@@ -1,7 +1,7 @@
 import { db } from './db'
 import { makeDefaultCategories } from './defaults'
 import type { AppSettings, Category, CategoryBudget, QuickTemplate, RecurringRule, Transaction } from './types'
-import { advanceRecurringDate, dueDates } from './recurring'
+import { advanceRecurringDate, calendarDate, dueDates, recurringOccurrenceId } from './recurring'
 import { DEFAULT_ACCENT_COLOR, normalizeAccentColor } from './accent'
 
 export interface AppSnapshot {
@@ -124,7 +124,9 @@ export async function saveCategoryBudget(categoryId: string, month: string, limi
 
 export async function saveRecurringRule(input: Omit<RecurringRule, 'id' | 'updatedAt' | 'nextDueDate'> & { id?: string; nextDueDate?: string }) {
   const now = new Date().toISOString()
-  const rule: RecurringRule = { ...input, id: input.id ?? crypto.randomUUID(), nextDueDate: input.nextDueDate ?? input.startDate, updatedAt: now }
+  const existing = input.id ? await db.recurring.get(input.id) : undefined
+  const scheduleChanged = Boolean(existing && (existing.startDate !== input.startDate || existing.frequency !== input.frequency))
+  const rule: RecurringRule = { ...input, id: input.id ?? crypto.randomUUID(), nextDueDate: scheduleChanged ? input.startDate : input.nextDueDate ?? input.startDate, updatedAt: now }
   await db.recurring.put(rule)
   return rule
 }
@@ -139,20 +141,21 @@ export async function deleteRecurringRule(id: string) {
   if (rule) { const now = new Date().toISOString(); await db.recurring.put({ ...rule, deletedAt: now, updatedAt: now }) }
 }
 
-export async function materializeDueRecurring(today = new Date().toISOString().slice(0, 10)) {
+export async function materializeDueRecurring(today = calendarDate()) {
   const rules = (await db.recurring.toArray()).filter((rule) => !rule.deletedAt && !rule.paused)
   for (const rule of rules) {
-    const dates = dueDates(rule.nextDueDate, rule.frequency, today, rule.endDate)
+    const dates = dueDates(rule.nextDueDate, rule.frequency, today, rule.endDate, rule.startDate)
     if (!dates.length) continue
+    const occurrenceIds = new Map(await Promise.all(dates.map(async (date) => [date, await recurringOccurrenceId(rule.id, date)] as const)))
     await db.transaction('rw', [db.transactions, db.recurring], async () => {
       for (const date of dates) {
         const occurrence = `${rule.id}:${date}`
         if (await db.transactions.where('recurrenceOccurrence').equals(occurrence).first()) continue
         const now = new Date().toISOString()
-        await db.transactions.put({ id: crypto.randomUUID(), type: rule.type, amountMinor: rule.amountMinor, currency: rule.currency, categoryId: rule.categoryId, merchant: rule.merchant, note: rule.note, occurredAt: new Date(`${date}T12:00:00`).toISOString(), recurrenceId: rule.id, recurrenceOccurrence: occurrence, createdAt: now, updatedAt: now })
+        await db.transactions.put({ id: occurrenceIds.get(date)!, type: rule.type, amountMinor: rule.amountMinor, currency: rule.currency, categoryId: rule.categoryId, merchant: rule.merchant, note: rule.note, occurredAt: `${date}T12:00:00.000Z`, recurrenceId: rule.id, recurrenceOccurrence: occurrence, createdAt: now, updatedAt: now })
       }
       const last = dates[dates.length - 1]
-      await db.recurring.put({ ...rule, nextDueDate: advanceRecurringDate(last, rule.frequency), updatedAt: new Date().toISOString() })
+      await db.recurring.put({ ...rule, nextDueDate: advanceRecurringDate(last, rule.frequency, rule.startDate), updatedAt: new Date().toISOString() })
     })
   }
 }
