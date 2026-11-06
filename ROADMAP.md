@@ -87,7 +87,8 @@ Last updated: November 5, 2026
 - ✅ Category spending breakdown.
 - ✅ Budget-versus-actual progress.
 - ✅ CSV export with transaction and recurrence information.
-- 💭 Additional insight ranges and user-selectable reporting periods.
+- ✅ User-selectable insight ranges for this month, 3, 6, or 12 months, plus custom dates.
+- ✅ Equal-length previous-period comparisons, range-aware cash-flow/category reporting, and range-scoped CSV export.
 
 ### Authentication and synchronization
 
@@ -107,7 +108,7 @@ Last updated: November 5, 2026
 
 ## Upcoming implementation order
 
-1. Evaluate additional insight ranges and user-selectable reporting periods.
+1. Run a focused MVP usability cycle and use the findings to choose the first post-MVP feature.
 
 ## Deferred beyond MVP
 
@@ -153,6 +154,7 @@ Last updated: November 5, 2026
 - November 2026 — Hardened recurring recovery across missed periods, month ends, leap years, timezone boundaries, paused rules, and concurrent offline devices.
 - October 2026 — Added device-aware PWA installation guidance, installed-app expense and income shortcuts, and direct quick-entry launch URLs that preserve unrelated link parameters.
 - November 2026 — Hardened multi-device synchronization with production database guards that reject stale upserts, canonical post-write reads, and automated simultaneous-edit, tombstone, and convergence coverage.
+- November 2026 — Expanded Insights with selectable and custom reporting periods, honest prior-period comparisons, adaptive weekly/monthly charts, and CSV exports scoped to the visible range.
 
 ## Maintenance checklist
 

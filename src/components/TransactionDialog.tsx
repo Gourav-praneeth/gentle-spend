@@ -3,6 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, BookmarkPlus, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { fromMinorUnits, toMinorUnits } from '../lib/money'
 import { saveQuickTemplate, saveTransaction } from '../lib/repository'
+import { calendarDate } from '../lib/recurring'
 import type { Category, QuickTemplate, Transaction, TransactionType } from '../lib/types'
 import { CategoryIcon } from './CategoryIcon'
 
@@ -14,7 +15,7 @@ export function TransactionDialog({ open, onOpenChange, categories, currency, in
   const [categoryId, setCategoryId] = useState('')
   const [merchant, setMerchant] = useState('')
   const [note, setNote] = useState('')
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(calendarDate())
   const [saving, setSaving] = useState(false)
   const [saveAsTemplate, setSaveAsTemplate] = useState(false)
   const filtered = useMemo(() => categories.filter((item) => item.type === type && !item.archived), [categories, type])
@@ -25,7 +26,7 @@ export function TransactionDialog({ open, onOpenChange, categories, currency, in
     setType(nextType); setAmount(transaction ? fromMinorUnits(transaction.amountMinor) : template ? fromMinorUnits(template.amountMinor) : '')
     setCategoryId(transaction?.categoryId ?? template?.categoryId ?? categories.find((item) => item.type === nextType)?.id ?? '')
     setMerchant(transaction?.merchant ?? template?.merchant ?? ''); setNote(transaction?.note ?? template?.note ?? '')
-    setDate(transaction?.occurredAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10))
+    setDate(transaction?.occurredAt.slice(0, 10) ?? calendarDate())
     setSaveAsTemplate(false)
   }, [open, initialType, transaction, template, categories])
 
@@ -36,7 +37,7 @@ export function TransactionDialog({ open, onOpenChange, categories, currency, in
     const amountMinor = toMinorUnits(amount)
     if (amountMinor <= 0 || !categoryId || !merchant.trim()) return
     setSaving(true)
-    await saveTransaction({ id: transaction?.id, createdAt: transaction?.createdAt, ownerId: transaction?.ownerId, type, amountMinor, currency, categoryId, merchant: merchant.trim(), note: note.trim(), occurredAt: new Date(`${date}T12:00:00`).toISOString(), recurrenceId: transaction?.recurrenceId, recurrenceOccurrence: transaction?.recurrenceOccurrence })
+    await saveTransaction({ id: transaction?.id, createdAt: transaction?.createdAt, ownerId: transaction?.ownerId, type, amountMinor, currency, categoryId, merchant: merchant.trim(), note: note.trim(), occurredAt: `${date}T12:00:00.000Z`, recurrenceId: transaction?.recurrenceId, recurrenceOccurrence: transaction?.recurrenceOccurrence })
     if (!transaction && saveAsTemplate) await saveQuickTemplate({ type, amountMinor, currency, categoryId, merchant: merchant.trim(), note: note.trim() })
     await onSaved(); setSaving(false); onOpenChange(false)
   }

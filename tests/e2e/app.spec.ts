@@ -30,6 +30,16 @@ async function measuredContrast(page: Page, foregroundSelector: string, backgrou
   }, { foregroundSelector, backgroundSelector })
 }
 
+async function addTransaction(page: Page, input: { amount: string; merchant: string; date: string; type?: 'expense' | 'income' }) {
+  await page.getByRole('button', { name: 'Add transaction' }).click()
+  const dialog = page.getByRole('dialog')
+  if (input.type === 'income') await dialog.getByRole('button', { name: 'Income', exact: true }).click()
+  await dialog.locator('input[inputmode="decimal"]').fill(input.amount)
+  await dialog.getByLabel('What was it for?').fill(input.merchant)
+  await dialog.getByLabel('Date').fill(input.date)
+  await dialog.getByRole('button', { name: input.type === 'income' ? 'Add income' : 'Add expense' }).click()
+}
+
 test('onboards and records an expense', async ({ page }) => {
   await onboard(page)
   await page.getByRole('button', { name: 'Add expense' }).click()
@@ -83,6 +93,39 @@ test('filters activity by type, category, and date', async ({ page }) => {
   await page.getByLabel('Filter by date').selectOption('custom')
   await page.getByLabel('Filter to date').fill('2000-01-01')
   await expect(page.getByText('No transactions here yet.')).toBeVisible()
+})
+
+test('changes insight ranges and exports only the selected period', async ({ page }, testInfo) => {
+  await onboard(page)
+  const today = await page.evaluate(() => {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map((part) => [part.type, part.value]))
+    return `${parts.year}-${parts.month}-${parts.day}`
+  })
+  const previousMonth = new Date(`${today.slice(0, 7)}-01T12:00:00.000Z`)
+  previousMonth.setUTCMonth(previousMonth.getUTCMonth() - 1)
+  const previousKey = previousMonth.toISOString().slice(0, 7)
+  const previousEnd = new Date(Date.UTC(previousMonth.getUTCFullYear(), previousMonth.getUTCMonth() + 1, 0)).toISOString().slice(0, 10)
+
+  await addTransaction(page, { amount: '15', merchant: 'Current expense', date: today })
+  await addTransaction(page, { amount: '50', merchant: 'Current income', date: today, type: 'income' })
+  await addTransaction(page, { amount: '25', merchant: 'Previous expense', date: `${previousKey}-15` })
+  await page.getByRole('navigation').getByRole('button', { name: 'Insights' }).click()
+
+  await page.getByLabel('Insight reporting period').selectOption('this-month')
+  await expect(page.getByLabel('Selected period totals')).toContainText('$15.00')
+  await expect(page.getByLabel('Selected period totals')).toContainText('$50.00')
+  await expect(page.getByText('1 expense entry')).toBeVisible()
+
+  await page.getByLabel('Insight reporting period').selectOption('custom')
+  await page.getByLabel('Insight start date').fill(`${previousKey}-01`)
+  await page.getByLabel('Insight end date').fill(previousEnd)
+  await expect(page.getByLabel('Selected period totals')).toContainText('$25.00')
+  await expect(page.getByText(/1 transaction from/)).toBeVisible()
+
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export range' }).click()
+  expect((await downloadPromise).suggestedFilename()).toBe(`gentle-spend-${previousKey}-01-to-${previousEnd}.csv`)
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-insights-range.png`, fullPage: true })
 })
 
 test('adds a category and makes it available for quick entry', async ({ page }) => {
