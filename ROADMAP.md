@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: October 31, 2026
+Last updated: November 5, 2026
 
 ## Status legend
 
@@ -101,14 +101,13 @@ Last updated: October 31, 2026
 - ✅ Hosted Google session recognition and manual production synchronization validated.
 - ✅ Clean-device account restoration begins before onboarding, with a returning-user Google restore path, automated two-device round-trip coverage, and a successful production restore.
 - ✅ Production sign-out, sign-in recovery, profile preferences, transactions, recurring rules, reload persistence, and duplicate prevention validated with Google and Supabase.
-- 🧪 Validate simultaneous multi-device edits and latest-write-wins conflict behavior with production Supabase accounts.
+- ✅ Simultaneous multi-device edits use database-enforced latest-write-wins guards, canonical post-write reads, and automated two-device convergence coverage; all five production guards are installed and verified.
 - 🧪 Expand automated coverage beyond the current mocked OAuth and two-device synchronization flows where a safe live-provider test account becomes available.
 
 ## Upcoming implementation order
 
-1. Validate simultaneous multi-device conflict handling against the production Supabase project.
-2. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
-3. Evaluate additional insight ranges and user-selectable reporting periods.
+1. Validate recurring behavior across missed periods, timezone changes, and offline recovery.
+2. Evaluate additional insight ranges and user-selectable reporting periods.
 
 ## Deferred beyond MVP
 
@@ -152,6 +151,7 @@ Last updated: October 31, 2026
 - October 2026 — Completed the accessibility pass with skip navigation, focus management, selected-control semantics, labelled charts and progress, live sync announcements, reduced-motion coverage, and automated WCAG A/AA browser scans.
 - October 2026 — Validated production clean-device restoration and sign-out/sign-in recovery with `gbhimava03@gmail.com`; synchronized settings, 44 transactions, and three recurring rules restored, while reloads generated no duplicates.
 - October 2026 — Added device-aware PWA installation guidance, installed-app expense and income shortcuts, and direct quick-entry launch URLs that preserve unrelated link parameters.
+- November 2026 — Hardened multi-device synchronization with production database guards that reject stale upserts, canonical post-write reads, and automated simultaneous-edit, tombstone, and convergence coverage.
 
 ## Maintenance checklist
 

@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { db } from './db'
+import { db, type PocketPulseDB } from './db'
 import { supabase } from './supabase'
 import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
 import { normalizeAccentColor } from './accent'
@@ -17,6 +17,7 @@ export interface SyncTransport {
 export interface SyncOptions {
   online?: boolean
   transport?: SyncTransport
+  database?: PocketPulseDB
 }
 
 export function pickLatest<T extends { updatedAt: string }>(local: T, remote: T): T {
@@ -75,16 +76,19 @@ async function mergeTable<T extends { id: string; updatedAt: string; ownerId?: s
   if (values.length) {
     const { error: uploadError } = await transport.saveRows(tableName, values.map((item) => snake(item as unknown as Category | CategoryBudget | RecurringRule | Transaction, userId)))
     if (uploadError) throw uploadError
-    await put(values)
+    const { data: canonicalRows, error: canonicalError } = await transport.loadRows(tableName)
+    if (canonicalError) throw canonicalError
+    await put(canonicalRows.map(fromRemote).map((item) => ({ ...item, ownerId: userId })))
   }
 }
 
 export async function syncAll(user: User, options: SyncOptions = {}) {
   const transport = options.transport ?? createSupabaseTransport()
+  const database = options.database ?? db
   if (!transport) throw new Error('Cloud sync is not configured.')
   if (!(options.online ?? navigator.onLine)) throw new Error('You are offline.')
   const [localSettings, localCategories, localBudgets, localRecurring, localTransactions, localTemplates] = await Promise.all([
-    db.settings.get('profile'), db.categories.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.transactions.toArray(), db.templates.toArray(),
+    database.settings.get('profile'), database.categories.toArray(), database.budgets.toArray(), database.recurring.toArray(), database.transactions.toArray(), database.templates.toArray(),
   ])
   const localRecords = [localSettings, ...localCategories, ...localBudgets, ...localRecurring, ...localTransactions, ...localTemplates]
   if (localRecords.some((item) => item?.ownerId && item.ownerId !== user.id)) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
@@ -95,13 +99,16 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
     const settings = remoteSettings ? pickLatest({ ...localSettings, ownerId: user.id }, remoteSettings) : { ...localSettings, ownerId: user.id }
     const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, accent_color: normalizeAccentColor(settings.accentColor), updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
     if (error) throw error
-    await db.settings.put(settings)
+    const { data: canonicalProfile, error: canonicalProfileError } = await transport.loadProfile()
+    if (canonicalProfileError) throw canonicalProfileError
+    if (!canonicalProfile) throw new Error('Cloud sync could not confirm your profile update.')
+    await database.settings.put({ id: 'profile', ownerId: user.id, currency: String(canonicalProfile.currency), monthlyLimitMinor: Number(canonicalProfile.monthly_limit_minor), onboardingComplete: true, theme: canonicalProfile.theme as AppSettings['theme'], accentColor: normalizeAccentColor(canonicalProfile.accent_color), recentCategoryIds: [], updatedAt: String(canonicalProfile.updated_at), deletedAt: canonicalProfile.deleted_at ? String(canonicalProfile.deleted_at) : undefined })
   } else if (remoteSettings) {
-    await db.settings.put(remoteSettings)
+    await database.settings.put(remoteSettings)
   }
-  await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => db.categories.bulkPut(items), user.id)
-  await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => db.budgets.bulkPut(items), user.id)
-  await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => db.recurring.bulkPut(items), user.id)
-  await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => db.transactions.bulkPut(items), user.id)
-  if (localTemplates.some((item) => !item.ownerId)) await db.templates.bulkPut(localTemplates.map((item) => ({ ...item, ownerId: user.id })))
+  await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => database.categories.bulkPut(items), user.id)
+  await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => database.budgets.bulkPut(items), user.id)
+  await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => database.recurring.bulkPut(items), user.id)
+  await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => database.transactions.bulkPut(items), user.id)
+  if (localTemplates.some((item) => !item.ownerId)) await database.templates.bulkPut(localTemplates.map((item) => ({ ...item, ownerId: user.id })))
 }

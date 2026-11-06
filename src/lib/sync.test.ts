@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { db } from './db'
+import { db, PocketPulseDB } from './db'
 import { finishOnboarding, loadSnapshot, saveTransaction } from './repository'
 import { pickLatest, syncAll, type SyncTable, type SyncTransport } from './sync'
 
@@ -19,9 +19,22 @@ function makeTransport(initial?: {
   const calls = { loadProfile: 0, saveProfile: 0, loadRows: 0, saveRows: 0 }
   const transport: SyncTransport = {
     async loadProfile() { calls.loadProfile += 1; return { data: profile, error: null } },
-    async saveProfile(next) { calls.saveProfile += 1; profile = next; return { error: null } },
+    async saveProfile(next) {
+      calls.saveProfile += 1
+      if (!profile || String(next.updated_at) > String(profile.updated_at)) profile = next
+      return { error: null }
+    },
     async loadRows(table) { calls.loadRows += 1; return { data: rows[table], error: null } },
-    async saveRows(table, next) { calls.saveRows += 1; rows[table] = next; return { error: null } },
+    async saveRows(table, next) {
+      calls.saveRows += 1
+      const merged = new Map(rows[table].map((item) => [String(item.id), item]))
+      for (const item of next) {
+        const current = merged.get(String(item.id))
+        if (!current || String(item.updated_at) > String(current.updated_at)) merged.set(String(item.id), item)
+      }
+      rows[table] = [...merged.values()]
+      return { error: null }
+    },
   }
   return { calls, get profile() { return profile }, rows, transport }
 }
@@ -97,6 +110,64 @@ describe('account synchronization', () => {
     expect(snapshot.transactions[0]).toMatchObject({ id: transaction.id, merchant: 'Updated on second device' })
   })
 
+  it('converges simultaneous device edits on the newest timestamp', async () => {
+    const deviceA = new PocketPulseDB('gentle-spend-sync-device-a')
+    const deviceB = new PocketPulseDB('gentle-spend-sync-device-b')
+    await Promise.all([deviceA.open(), deviceB.open()])
+    const categoryId = 'e6f28521-574c-4a43-a983-9a975c0c25d8'
+    const transactionId = 'a4a0b1d7-5f0f-4ffd-98ec-38881103476b'
+    const profile = { id: 'profile' as const, ownerId: user.id, currency: 'USD', monthlyLimitMinor: 300000, onboardingComplete: true, theme: 'system' as const, accentColor: '#255F4B', recentCategoryIds: [], updatedAt: '2026-11-05T10:00:00.000Z' }
+    const category = { id: categoryId, ownerId: user.id, name: 'Groceries', icon: 'ShoppingBasket', color: '#72976f', type: 'expense' as const, archived: false, updatedAt: '2026-11-05T10:00:00.000Z' }
+    const baseTransaction = { id: transactionId, ownerId: user.id, type: 'expense' as const, amountMinor: 4250, currency: 'USD', categoryId, merchant: 'Original market', note: '', occurredAt: '2026-11-05T12:00:00.000Z', createdAt: '2026-11-05T12:00:00.000Z', updatedAt: '2026-11-05T10:00:00.000Z' }
+    await Promise.all([
+      deviceA.settings.put({ ...profile, monthlyLimitMinor: 325000, updatedAt: '2026-11-05T12:00:00.000Z' }),
+      deviceB.settings.put({ ...profile, monthlyLimitMinor: 310000, updatedAt: '2026-11-05T11:00:00.000Z' }),
+      deviceA.categories.put(category), deviceB.categories.put(category),
+      deviceA.transactions.put({ ...baseTransaction, merchant: 'Newest device edit', updatedAt: '2026-11-05T12:00:00.000Z' }),
+      deviceB.transactions.put({ ...baseTransaction, merchant: 'Older device edit', updatedAt: '2026-11-05T11:00:00.000Z' }),
+    ])
+    const cloud = makeTransport({
+      profile: { id: user.id, currency: 'USD', monthly_limit_minor: 300000, theme: 'system', accent_color: '#255F4B', updated_at: profile.updatedAt, deleted_at: null },
+      rows: {
+        categories: [{ id: category.id, user_id: user.id, name: category.name, icon: category.icon, color: category.color, type: category.type, archived: false, updated_at: category.updatedAt, deleted_at: null }],
+        transactions: [{ id: baseTransaction.id, user_id: user.id, type: baseTransaction.type, amount_minor: baseTransaction.amountMinor, currency: baseTransaction.currency, category_id: category.id, merchant: baseTransaction.merchant, note: '', occurred_at: baseTransaction.occurredAt, recurrence_id: null, recurrence_occurrence: null, created_at: baseTransaction.createdAt, updated_at: baseTransaction.updatedAt, deleted_at: null }],
+      },
+    })
+    let transactionLoads = 0
+    let releaseLoads!: () => void
+    const bothLoaded = new Promise<void>((resolve) => { releaseLoads = resolve })
+    const concurrentTransport: SyncTransport = {
+      ...cloud.transport,
+      async loadRows(table) {
+        const result = await cloud.transport.loadRows(table)
+        if (table === 'transactions' && transactionLoads < 2) {
+          transactionLoads += 1
+          if (transactionLoads === 2) releaseLoads()
+          await bothLoaded
+        }
+        return result
+      },
+    }
+
+    await Promise.all([
+      syncAll(user, { online: true, transport: concurrentTransport, database: deviceA }),
+      syncAll(user, { online: true, transport: concurrentTransport, database: deviceB }),
+    ])
+
+    expect(cloud.profile).toMatchObject({ monthly_limit_minor: 325000, updated_at: '2026-11-05T12:00:00.000Z' })
+    expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ merchant: 'Newest device edit', updated_at: '2026-11-05T12:00:00.000Z' }))
+
+    await syncAll(user, { online: true, transport: cloud.transport, database: deviceA })
+    await syncAll(user, { online: true, transport: cloud.transport, database: deviceB })
+    expect(await deviceA.transactions.get(transactionId)).toMatchObject({ merchant: 'Newest device edit', updatedAt: '2026-11-05T12:00:00.000Z' })
+    expect(await deviceB.transactions.get(transactionId)).toMatchObject({ merchant: 'Newest device edit', updatedAt: '2026-11-05T12:00:00.000Z' })
+    expect((await deviceA.settings.get('profile'))?.monthlyLimitMinor).toBe(325000)
+    expect((await deviceB.settings.get('profile'))?.monthlyLimitMinor).toBe(325000)
+
+    deviceA.close(); deviceB.close()
+    await Promise.all([deviceA.delete(), deviceB.delete()])
+  })
+
   it('defaults older cloud profiles that do not have an accent color', async () => {
     const cloud = makeTransport({ profile: { id: user.id, currency: 'USD', monthly_limit_minor: 250000, theme: 'system', updated_at: '2026-10-27T10:00:00.000Z', deleted_at: null } })
 
@@ -132,5 +203,19 @@ describe('account synchronization', () => {
 
     expect((await loadSnapshot()).transactions).toHaveLength(0)
     expect((await db.transactions.get(transaction.id))?.deletedAt).toBe('2099-10-27T13:00:00.000Z')
+  })
+
+  it('allows a newer restore to supersede an older deletion tombstone', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ id: '4f507b60-b9ea-4cf8-b6da-036de365bf93', type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Restored market', note: '', occurredAt: '2026-11-05T12:00:00.000Z', createdAt: '2026-11-05T12:00:00.000Z' })
+    await db.transactions.update(transaction.id, { updatedAt: '2099-11-05T14:00:00.000Z', deletedAt: undefined })
+    const cloud = makeTransport({ rows: { transactions: [{ id: transaction.id, user_id: user.id, type: 'expense', amount_minor: 1299, currency: 'USD', category_id: category.id, merchant: 'Deleted market', note: '', occurred_at: transaction.occurredAt, recurrence_id: null, recurrence_occurrence: null, created_at: transaction.createdAt, updated_at: '2099-11-05T13:00:00.000Z', deleted_at: '2099-11-05T13:00:00.000Z' }] } })
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+
+    expect((await loadSnapshot()).transactions).toEqual([expect.objectContaining({ id: transaction.id, merchant: 'Restored market' })])
+    expect((await db.transactions.get(transaction.id))?.deletedAt).toBeUndefined()
+    expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ id: transaction.id, deleted_at: null, updated_at: '2099-11-05T14:00:00.000Z' }))
   })
 })
