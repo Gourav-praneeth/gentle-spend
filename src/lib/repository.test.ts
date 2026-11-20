@@ -1,5 +1,5 @@
 import { db } from './db'
-import { deleteQuickTemplate, finishOnboarding, loadSnapshot, materializeDueRecurring, restoreTransaction, saveCategory, saveQuickTemplate, saveRecurringRule, saveTransaction, setCategoryArchived, softDeleteTransaction, toggleRecurringRule, updateSettings } from './repository'
+import { changeCurrency, deleteQuickTemplate, finishOnboarding, loadSnapshot, materializeDueRecurring, restoreTransaction, saveCategory, saveQuickTemplate, saveRecurringRule, saveTransaction, setCategoryArchived, softDeleteTransaction, toggleRecurringRule, updateSettings } from './repository'
 
 describe('local repository', () => {
   beforeEach(async () => { await db.delete(); await db.open(); await finishOnboarding('USD', 200000, ['Groceries']) })
@@ -24,6 +24,20 @@ describe('local repository', () => {
 
     await updateSettings({ accentColor: 'not-a-color' })
     expect((await loadSnapshot()).settings?.accentColor).toBe('#255F4B')
+  })
+
+  it('changes the app currency without changing stored amounts', async () => {
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Market', note: '', occurredAt: '2026-11-20T12:00:00.000Z' })
+    const rule = await saveRecurringRule({ type: 'expense', amountMinor: 4999, currency: 'USD', categoryId: category.id, merchant: 'Phone plan', note: '', frequency: 'monthly', startDate: '2026-12-01', paused: false })
+    const template = await saveQuickTemplate({ type: 'expense', amountMinor: 750, currency: 'USD', categoryId: category.id, merchant: 'Coffee', note: '' })
+
+    await changeCurrency('PHP')
+
+    expect((await db.settings.get('profile'))?.currency).toBe('PHP')
+    expect(await db.transactions.get(transaction.id)).toMatchObject({ currency: 'PHP', amountMinor: 1299 })
+    expect(await db.recurring.get(rule.id)).toMatchObject({ currency: 'PHP', amountMinor: 4999 })
+    expect(await db.templates.get(template.id)).toMatchObject({ currency: 'PHP', amountMinor: 750 })
   })
 
   it('creates, updates, softly deletes, and restores a transaction', async () => {

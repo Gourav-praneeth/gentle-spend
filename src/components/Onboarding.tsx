@@ -4,8 +4,7 @@ import { defaultExpenseNames } from '../lib/defaults'
 import { finishOnboarding } from '../lib/repository'
 import { toMinorUnits } from '../lib/money'
 import { buildAuthRedirectUrl, isCloudConfigured } from '../lib/cloud-config'
-
-const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR', 'JPY']
+import { supportedCurrencies } from '../lib/currency'
 
 export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) {
   const [step, setStep] = useState(0)
@@ -43,7 +42,7 @@ export function Onboarding({ onComplete }: { onComplete: () => Promise<void> }) 
           <p className="eyebrow">Your money, without the noise</p>
           <h1>Let’s make spending feel lighter.</h1>
           <p className="lede">Choose the currency you use day to day. You can track privately on this device and connect later.</p>
-          <label>Primary currency<select value={currency} onChange={(event) => setCurrency(event.target.value)}>{currencies.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label>Primary currency<select value={currency} onChange={(event) => setCurrency(event.target.value)}>{supportedCurrencies.map(({ code, name, symbol }) => <option key={code} value={code}>{code} · {name} ({symbol})</option>)}</select></label>
         </section>}
         {step === 1 && <section>
           <p className="eyebrow">A gentle boundary</p>

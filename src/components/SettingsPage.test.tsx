@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   clearLocalData: vi.fn(),
   clearCloudData: vi.fn(),
   downloadCsv: vi.fn(),
+  changeCurrency: vi.fn(),
 }))
 
 vi.mock('../lib/supabase', () => ({
@@ -21,6 +22,7 @@ vi.mock('../lib/supabase', () => ({
 vi.mock('../lib/sync', () => ({ syncAll: mocks.syncAll }))
 vi.mock('../lib/reset', () => ({ clearLocalData: mocks.clearLocalData, clearCloudData: mocks.clearCloudData }))
 vi.mock('../lib/csv', async (importOriginal) => ({ ...await importOriginal<typeof import('../lib/csv')>(), downloadCsv: mocks.downloadCsv }))
+vi.mock('../lib/repository', async (importOriginal) => ({ ...await importOriginal<typeof import('../lib/repository')>(), changeCurrency: mocks.changeCurrency }))
 
 import { SettingsPage } from './SettingsPage'
 
@@ -33,8 +35,8 @@ const transactions: Transaction[] = [
   { id: 'deleted', type: 'expense', amountMinor: 100, currency: 'USD', categoryId: category.id, merchant: 'Deleted', note: '', occurredAt: '2026-10-03T12:00:00.000Z', createdAt: '2026-10-03T12:00:00.000Z', updatedAt: '2026-10-03T12:00:00.000Z', deletedAt: '2026-10-04T12:00:00.000Z' },
 ]
 
-function renderSettings(options: { items?: Transaction[]; onOpenBudgets?: () => void } = {}) {
-  return render(<SettingsPage settings={settings} categories={[category]} transactions={options.items ?? []} onChanged={vi.fn().mockResolvedValue(undefined)} onOpenBudgets={options.onOpenBudgets ?? vi.fn()} />)
+function renderSettings(options: { items?: Transaction[]; onOpenBudgets?: () => void; onChanged?: () => Promise<void> } = {}) {
+  return render(<SettingsPage settings={settings} categories={[category]} transactions={options.items ?? []} onChanged={options.onChanged ?? vi.fn().mockResolvedValue(undefined)} onOpenBudgets={options.onOpenBudgets ?? vi.fn()} />)
 }
 
 describe('Settings cloud sync', () => {
@@ -47,6 +49,7 @@ describe('Settings cloud sync', () => {
     mocks.syncAll.mockResolvedValue(undefined)
     mocks.clearLocalData.mockResolvedValue(undefined)
     mocks.clearCloudData.mockResolvedValue(undefined)
+    mocks.changeCurrency.mockResolvedValue(undefined)
   })
 
   it('shows Google identity and synchronizes an existing session', async () => {
@@ -112,6 +115,37 @@ describe('Settings cloud sync', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /appearance.*system theme/i })))
     fireEvent.click(screen.getByRole('button', { name: /spending plan/i }))
     expect(onOpenBudgets).toHaveBeenCalled()
+  })
+
+  it('offers USD, INR, and Philippine peso and applies the selected currency', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
+    const onChanged = vi.fn().mockResolvedValue(undefined)
+    renderSettings({ onChanged })
+
+    fireEvent.click(await screen.findByRole('button', { name: /currency.*us dollar/i }))
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Currency' }))
+    expect(screen.getByRole('radio', { name: /us dollar/i })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /indian rupee/i })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: /philippine peso/i }))
+    expect(screen.getByText('₱2,500.00')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Apply currency' }))
+
+    await waitFor(() => expect(mocks.changeCurrency).toHaveBeenCalledWith('PHP'))
+    expect(onChanged).toHaveBeenCalled()
+    expect(await screen.findByText(/philippine peso is now your app currency/i)).toBeInTheDocument()
+  })
+
+  it('keeps the currency screen usable when saving fails', async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null })
+    mocks.changeCurrency.mockRejectedValueOnce(new Error('Could not save currency'))
+    renderSettings()
+
+    fireEvent.click(await screen.findByRole('button', { name: /currency.*us dollar/i }))
+    fireEvent.click(screen.getByRole('radio', { name: /indian rupee/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Apply currency' }))
+
+    expect(await screen.findByText('Could not save currency')).toHaveClass('error')
+    expect(screen.getByRole('button', { name: 'Apply currency' })).toBeEnabled()
   })
 
   it('exports active transactions newest first', async () => {

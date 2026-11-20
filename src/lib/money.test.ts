@@ -11,5 +11,7 @@ describe('money helpers', () => {
   })
   it('formats the selected currency', () => {
     expect(formatMoney(123456, 'USD')).toMatch(/1,234\.56/)
+    expect(formatMoney(123456, 'INR')).toContain('₹')
+    expect(formatMoney(123456, 'PHP')).toContain('₱')
   })
 })

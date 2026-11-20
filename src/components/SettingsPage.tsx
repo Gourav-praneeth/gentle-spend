@@ -2,6 +2,7 @@ import type { Session, User } from '@supabase/supabase-js'
 import * as Dialog from '@radix-ui/react-dialog'
 import {
   ArrowLeft,
+  Banknote,
   ChevronRight,
   Download,
   LogOut,
@@ -18,6 +19,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import { downloadCsv, transactionsToCsv } from '../lib/csv'
 import { getInstallState, subscribeToInstallState } from '../lib/install'
 import { calendarDate } from '../lib/recurring'
+import { currencyDetails, isSupportedCurrency, supportedCurrencies, type SupportedCurrency } from '../lib/currency'
+import { formatMoney } from '../lib/money'
+import { changeCurrency } from '../lib/repository'
 import { clearCloudData, clearLocalData } from '../lib/reset'
 import { buildAuthRedirectUrl, isCloudConfigured, supabase } from '../lib/supabase'
 import { syncAll, type SyncStatus } from '../lib/sync'
@@ -26,7 +30,7 @@ import { AppearanceSettings } from './AppearanceSettings'
 import { CategoryManager } from './CategoryManager'
 import { InstallSettings } from './InstallSettings'
 
-type SettingsView = 'overview' | 'account' | 'appearance' | 'categories' | 'device' | 'data'
+type SettingsView = 'overview' | 'account' | 'currency' | 'appearance' | 'categories' | 'device' | 'data'
 
 interface SettingsPageProps {
   settings: AppSettings
@@ -38,6 +42,7 @@ interface SettingsPageProps {
 
 const viewTitles: Record<Exclude<SettingsView, 'overview'>, { title: string; description: string }> = {
   account: { title: 'Account & sync', description: 'Your Google identity and backup status.' },
+  currency: { title: 'Currency', description: 'Choose how amounts appear throughout GentleSpend.' },
   appearance: { title: 'Appearance', description: 'Choose how GentleSpend looks on this device.' },
   categories: { title: 'Categories', description: 'Keep quick entry organized around your spending.' },
   device: { title: 'App & device', description: 'Install GentleSpend and reach common entries faster.' },
@@ -91,6 +96,10 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
   const [confirmation, setConfirmation] = useState('')
   const [resetting, setResetting] = useState(false)
   const [resetError, setResetError] = useState('')
+  const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>(() => isSupportedCurrency(settings.currency) ? settings.currency : 'USD')
+  const [currencySaving, setCurrencySaving] = useState(false)
+  const [currencyMessage, setCurrencyMessage] = useState('')
+  const [currencyError, setCurrencyError] = useState(false)
   const returnTarget = useRef<SettingsView | undefined>(undefined)
   const detailTitleRef = useRef<HTMLHeadingElement>(null)
 
@@ -118,6 +127,10 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
   }, [syncUser])
 
   useEffect(() => subscribeToInstallState(() => setInstallState(getInstallState())), [])
+
+  useEffect(() => {
+    if (isSupportedCurrency(settings.currency)) setSelectedCurrency(settings.currency)
+  }, [settings.currency])
 
   useEffect(() => {
     if (!session?.user) return
@@ -151,6 +164,17 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
   function exportAll() {
     const active = transactions.filter((item) => !item.deletedAt).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.createdAt.localeCompare(a.createdAt))
     downloadCsv(transactionsToCsv(active, categories), `gentle-spend-all-transactions-${calendarDate()}.csv`)
+  }
+  async function saveCurrency() {
+    setCurrencySaving(true); setCurrencyMessage(''); setCurrencyError(false)
+    try {
+      await changeCurrency(selectedCurrency)
+      await onChanged()
+      setCurrencyMessage(`${currencyDetails(selectedCurrency)?.name ?? selectedCurrency} is now your app currency.`)
+    } catch (error) {
+      setCurrencyError(true)
+      setCurrencyMessage(error instanceof Error ? error.message : 'Currency could not be updated.')
+    } finally { setCurrencySaving(false) }
   }
   async function reset() {
     if (confirmation !== 'DELETE') return
@@ -190,6 +214,18 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
           : signedIn ? <button className="button ghost account-sign-out" onClick={() => void signOut()} type="button"><LogOut aria-hidden="true" size={16} /> Sign out</button>
             : <button className="button google-button" onClick={() => void signIn()} type="button"><span>G</span> Continue with Google</button>}
       </section>}
+      {view === 'currency' && <section className="settings-detail-panel currency-detail" aria-labelledby="currency-options-title">
+        <div className="currency-intro"><h2 id="currency-options-title">App currency</h2><p>Choose the currency used for your dashboard, budgets, entries, and reports.</p></div>
+        <fieldset className="currency-options"><legend className="sr-only">Choose app currency</legend>{supportedCurrencies.map(({ code, name, symbol }) => <label className={selectedCurrency === code ? 'currency-option selected' : 'currency-option'} key={code}>
+          <input checked={selectedCurrency === code} name="app-currency" onChange={() => { setSelectedCurrency(code); setCurrencyMessage(''); setCurrencyError(false) }} type="radio" value={code} />
+          <span aria-hidden="true" className="currency-symbol">{symbol}</span>
+          <span className="currency-copy"><strong>{name}</strong><span>{code}</span></span>
+        </label>)}</fieldset>
+        <div className="currency-preview"><span>Monthly plan preview</span><strong>{formatMoney(settings.monthlyLimitMinor, selectedCurrency)}</strong></div>
+        <p className="currency-warning">Changing currency does not convert exchange rates. Your existing amounts keep the same numbers and use the new currency symbol.</p>
+        <button className="button primary currency-save" disabled={selectedCurrency === settings.currency || currencySaving} onClick={() => void saveCurrency()} type="button">{currencySaving ? 'Applying…' : selectedCurrency === settings.currency ? 'Current currency' : 'Apply currency'}</button>
+        {currencyMessage && <p aria-live="polite" className={currencyError ? 'currency-message error' : 'currency-message'}>{currencyMessage}</p>}
+      </section>}
       {view === 'appearance' && <AppearanceSettings settings={settings} onChanged={onChanged} />}
       {view === 'categories' && <CategoryManager categories={categories} onChanged={onChanged} />}
       {view === 'device' && <InstallSettings />}
@@ -217,6 +253,7 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
     </section>
     <section aria-label="Settings sections" className="settings-list">
       <SettingsRow detail={moneySummary} icon={<WalletCards size={19} />} onClick={onOpenBudgets} target="overview" title="Spending plan" />
+      <SettingsRow detail={`${currencyDetails(settings.currency)?.name ?? settings.currency} · ${settings.currency}`} icon={<Banknote size={19} />} onClick={() => openView('currency')} target="currency" title="Currency" />
       <SettingsRow accessory={<span className="settings-color-preview" style={{ backgroundColor: settings.accentColor }} />} detail={appearanceSummary} icon={<Palette size={19} />} onClick={() => openView('appearance')} target="appearance" title="Appearance" />
       <SettingsRow detail={`${activeExpenses} expense · ${activeIncome} income`} icon={<Tags size={19} />} onClick={() => openView('categories')} target="categories" title="Categories" />
       <SettingsRow detail={installState.installed ? 'Installed on this device' : 'Install and quick-add shortcuts'} icon={<Smartphone size={19} />} onClick={() => openView('device')} target="device" title="App & device" />

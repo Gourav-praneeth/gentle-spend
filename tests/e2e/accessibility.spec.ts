@@ -35,7 +35,7 @@ test('onboarding and primary screens have no automated WCAG A or AA violations',
     await expectAccessible(page)
   }
 
-  for (const view of ['Account & sync', 'Appearance', 'Categories', 'App & device', 'Data & privacy']) {
+  for (const view of ['Account & sync', 'Currency', 'Appearance', 'Categories', 'App & device', 'Data & privacy']) {
     await page.getByRole('button', { name: new RegExp(view, 'i') }).first().click()
     await expect(page.getByRole('heading', { level: 1, name: view })).toBeVisible()
     await expectAccessible(page)

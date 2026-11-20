@@ -11,5 +11,7 @@ describe('app shell', () => {
     render(<AppDataProvider><App /></AppDataProvider>)
     expect(await screen.findByRole('heading', { name: /make spending feel lighter/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/primary currency/i)).toHaveValue('USD')
+    expect(screen.getByRole('option', { name: /indian rupee/i })).toHaveValue('INR')
+    expect(screen.getByRole('option', { name: /philippine peso/i })).toHaveValue('PHP')
   })
 })

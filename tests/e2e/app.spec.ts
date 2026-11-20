@@ -241,6 +241,7 @@ test('keeps settings compact and opens focused views', async ({ page }, testInfo
 
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect(page.getByRole('button', { name: /spending plan/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /currency.*us dollar/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /appearance/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /categories/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /app & device/i })).toBeVisible()
@@ -260,6 +261,29 @@ test('keeps settings compact and opens focused views', async ({ page }, testInfo
   await page.getByRole('button', { name: 'Back to settings' }).click()
   await page.getByRole('button', { name: /spending plan/i }).click()
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
+})
+
+test('changes the app currency to Philippine peso without converting amounts', async ({ page }, testInfo) => {
+  await onboard(page)
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /currency.*us dollar/i }).click()
+  await page.getByRole('radio', { name: /philippine peso/i }).check()
+  await expect(page.getByText('₱3,000.00')).toBeVisible()
+  await page.getByRole('button', { name: 'Apply currency' }).click()
+  await expect(page.getByText(/philippine peso is now your app currency/i)).toBeVisible()
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-currency.png`, fullPage: true })
+
+  await page.getByRole('button', { name: 'Back to settings' }).click()
+  await expect(page.getByRole('button', { name: /currency.*philippine peso.*php/i })).toBeVisible()
+  await page.reload()
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('button', { name: /currency.*philippine peso.*php/i })).toBeVisible()
+  await page.getByRole('button', { name: /appearance/i }).click()
+  await page.getByRole('button', { name: 'Dark' }).click()
+  await page.getByRole('button', { name: 'Back to settings' }).click()
+  await page.getByRole('button', { name: /currency.*philippine peso.*php/i }).click()
+  await expect(page.getByRole('radio', { name: /philippine peso/i })).toBeChecked()
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-currency-dark.png`, fullPage: true })
 })
 
 test('opens a direct income shortcut after onboarding and consumes the action', async ({ page }) => {

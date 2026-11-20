@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: November 19, 2026
+Last updated: November 20, 2026
 
 ## Status legend
 
@@ -43,7 +43,7 @@ Last updated: November 19, 2026
 
 ### Onboarding and settings
 
-- ✅ Currency selection.
+- ✅ App currency selection for USD, INR, and Philippine peso (PHP), including safe relabeling of existing records without exchange-rate conversion.
 - ✅ Starting monthly spending plan.
 - ✅ Preferred starting category selection.
 - ✅ Appearance settings for system, light, and dark themes.

@@ -3,6 +3,7 @@ import { makeDefaultCategories } from './defaults'
 import type { AppSettings, Category, CategoryBudget, QuickTemplate, RecurringRule, Transaction } from './types'
 import { advanceRecurringDate, calendarDate, dueDates, recurringOccurrenceId } from './recurring'
 import { DEFAULT_ACCENT_COLOR, normalizeAccentColor } from './accent'
+import { isSupportedCurrency, type SupportedCurrency } from './currency'
 
 export interface AppSnapshot {
   settings?: AppSettings
@@ -43,6 +44,21 @@ export async function updateSettings(changes: Partial<AppSettings>) {
   if (!current) return
   const next = changes.accentColor ? { ...changes, accentColor: normalizeAccentColor(changes.accentColor) } : changes
   await db.settings.put({ ...current, ...next, updatedAt: new Date().toISOString() })
+}
+
+export async function changeCurrency(currency: SupportedCurrency) {
+  if (!isSupportedCurrency(currency)) throw new Error('Choose a supported currency.')
+  const now = new Date().toISOString()
+  await db.transaction('rw', [db.settings, db.transactions, db.recurring, db.templates], async () => {
+    const [settings, transactions, recurring, templates] = await Promise.all([
+      db.settings.get('profile'), db.transactions.toArray(), db.recurring.toArray(), db.templates.toArray(),
+    ])
+    if (!settings) throw new Error('Finish setup before changing currency.')
+    await db.settings.put({ ...settings, currency, updatedAt: now })
+    if (transactions.length) await db.transactions.bulkPut(transactions.map((item) => ({ ...item, currency, updatedAt: now })))
+    if (recurring.length) await db.recurring.bulkPut(recurring.map((item) => ({ ...item, currency, updatedAt: now })))
+    if (templates.length) await db.templates.bulkPut(templates.map((item) => ({ ...item, currency, updatedAt: now })))
+  })
 }
 
 export async function saveCategory(input: Pick<Category, 'name' | 'icon' | 'color' | 'type'> & { id?: string }) {
