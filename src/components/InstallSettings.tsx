@@ -17,8 +17,7 @@ export function InstallSettings() {
     if (outcome === 'unavailable') setMessage('Use your browser menu to install GentleSpend.')
   }
 
-  return <article className="settings-card full install-settings">
-    <div className="settings-heading"><span className="mini-icon"><Download aria-hidden="true" /></span><div><h2>Install & quick add</h2><p>Open GentleSpend like an app and reach entry faster.</p></div></div>
+  return <section aria-label="Installation and quick add" className="settings-detail-panel install-settings">
     <div className="install-layout">
       <section aria-labelledby="install-title" className="install-guidance">
         <div><h3 id="install-title">{state.installed ? 'Installed on this device' : 'Keep GentleSpend close'}</h3><p>{state.installed ? 'GentleSpend opens in its own app window from your home screen.' : 'Installing adds a home-screen icon without using an app store.'}</p></div>
@@ -34,5 +33,5 @@ export function InstallSettings() {
         <p className="shortcut-note">These direct links can also be opened now, bookmarked, or added to a phone home screen.</p>
       </section>
     </div>
-  </article>
+  </section>
 }

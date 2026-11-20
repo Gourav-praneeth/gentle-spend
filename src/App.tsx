@@ -89,7 +89,7 @@ export default function App() {
       {page === 'Budgets' && <BudgetPage settings={settings} categories={categories} budgets={budgets} transactions={transactions} onChanged={refresh} />}
       <Suspense fallback={<div aria-live="polite" className="page-loading" role="status">Opening your view…</div>}>
         {page === 'Insights' && <InsightsPage settings={settings} categories={categories} transactions={transactions} />}
-        {page === 'Settings' && <SettingsPage settings={settings} categories={categories} onChanged={refresh} />}
+        {page === 'Settings' && <SettingsPage settings={settings} categories={categories} transactions={transactions} onChanged={refresh} onOpenBudgets={() => setPage('Budgets')} />}
       </Suspense>
     </main>
     <button className="fab" aria-label="Add transaction" onClick={startAdd} type="button"><Plus /></button>

@@ -2,7 +2,7 @@
 
 This is the living source of truth for GentleSpend's product progress. Update it whenever a feature is proposed, accepted, implemented, validated, deferred, or removed.
 
-Last updated: November 5, 2026
+Last updated: November 19, 2026
 
 ## Status legend
 
@@ -50,6 +50,7 @@ Last updated: November 5, 2026
 - ✅ Custom app colors with six accessible presets, a native color picker, immediate preview, offline persistence, and account sync.
 - ✅ Category creation, renaming, archiving, and color/icon customization after onboarding.
 - ✅ Safe typed-confirmation “start fresh” controls for local and synchronized data.
+- ✅ Compact mobile-first Settings overview with Google identity, sync health, focused preference views, and clear data controls.
 
 ### Transactions and activity
 
@@ -89,6 +90,7 @@ Last updated: November 5, 2026
 - ✅ CSV export with transaction and recurrence information.
 - ✅ User-selectable insight ranges for this month, 3, 6, or 12 months, plus custom dates.
 - ✅ Equal-length previous-period comparisons, range-aware cash-flow/category reporting, and range-scoped CSV export.
+- ✅ All-transactions CSV export from Data & privacy settings.
 
 ### Authentication and synchronization
 
@@ -155,6 +157,7 @@ Last updated: November 5, 2026
 - October 2026 — Added device-aware PWA installation guidance, installed-app expense and income shortcuts, and direct quick-entry launch URLs that preserve unrelated link parameters.
 - November 2026 — Hardened multi-device synchronization with production database guards that reject stale upserts, canonical post-write reads, and automated simultaneous-edit, tombstone, and convergence coverage.
 - November 2026 — Expanded Insights with selectable and custom reporting periods, honest prior-period comparisons, adaptive weekly/monthly charts, and CSV exports scoped to the visible range.
+- November 2026 — Reorganized Settings around a compact account summary and focused mobile views, with Google-managed identity and a portable all-transactions export.
 
 ## Maintenance checklist
 

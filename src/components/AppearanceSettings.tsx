@@ -1,4 +1,4 @@
-import { Check, Moon, Palette, Sun } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { ACCENT_PRESETS, DEFAULT_ACCENT_COLOR, normalizeAccentColor, readableForeground } from '../lib/accent'
 import { updateSettings } from '../lib/repository'
 import type { AppSettings } from '../lib/types'
@@ -12,11 +12,7 @@ export function AppearanceSettings({ settings, onChanged }: { settings: AppSetti
     await onChanged()
   }
 
-  return <article className="settings-card appearance-card">
-    <div className="settings-heading">
-      <span className="mini-icon">{settings.theme === 'dark' ? <Moon /> : settings.theme === 'light' ? <Sun /> : <Palette />}</span>
-      <div><h2>Appearance</h2><p>Make GentleSpend feel like yours.</p></div>
-    </div>
+  return <section aria-label="Appearance options" className="settings-detail-panel appearance-card">
     <div className="appearance-section">
       <div className="appearance-label"><strong>Theme</strong><span>Use your device setting or choose one.</span></div>
       <div className="theme-options" aria-label="Theme preference" role="group">{(['system', 'light', 'dark'] as const).map((theme) => <button aria-pressed={settings.theme === theme} className={settings.theme === theme ? 'active' : ''} key={theme} onClick={() => void save({ theme })} type="button">{theme[0].toUpperCase() + theme.slice(1)}</button>)}</div>
@@ -38,5 +34,5 @@ export function AppearanceSettings({ settings, onChanged }: { settings: AppSetti
       </div>
       <div className="accent-footer"><span className="accent-value">{selected}</span><button className="text-button" disabled={selected === DEFAULT_ACCENT_COLOR} onClick={() => void save({ accentColor: DEFAULT_ACCENT_COLOR })} type="button">Reset to Gentle green</button></div>
     </div>
-  </article>
+  </section>
 }

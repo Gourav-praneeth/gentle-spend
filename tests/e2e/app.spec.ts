@@ -131,6 +131,7 @@ test('changes insight ranges and exports only the selected period', async ({ pag
 test('adds a category and makes it available for quick entry', async ({ page }) => {
   await onboard(page)
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /categories/i }).click()
   await page.getByRole('button', { name: 'Add category' }).click()
   const categoryDialog = page.getByRole('dialog')
   await categoryDialog.getByLabel('Category name').fill('Parking')
@@ -149,6 +150,7 @@ test('requires confirmation and starts a fresh local workspace', async ({ page }
   await transactionDialog.getByLabel('What was it for?').fill('Temporary entry')
   await transactionDialog.getByRole('button', { name: 'Add expense' }).click()
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /data & privacy/i }).click()
   await page.getByRole('button', { name: 'Start fresh' }).click()
   const resetDialog = page.getByRole('dialog')
   await expect(resetDialog.getByRole('button', { name: 'Delete data' })).toBeDisabled()
@@ -173,6 +175,7 @@ test('customizes and persists the app color across themes', async ({ page }, tes
   await dialog.getByLabel('What was it for?').fill('Pay')
   await dialog.getByRole('button', { name: 'Add income' }).click()
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /appearance/i }).click()
 
   const ocean = page.getByRole('button', { name: 'Use Ocean app color' })
   const oceanBox = await ocean.boundingBox()
@@ -199,6 +202,7 @@ test('customizes and persists the app color across themes', async ({ page }, tes
   await expect(page.locator('.amount.income')).toHaveCSS('color', 'rgb(56, 118, 87)')
 
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /appearance/i }).click()
   await page.getByRole('button', { name: 'Reset to Gentle green' }).click()
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#255F4B')
 })
@@ -206,6 +210,7 @@ test('customizes and persists the app color across themes', async ({ page }, tes
 test('keeps the dark home action and recurring panel easy to read', async ({ page }, testInfo) => {
   await onboard(page)
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /appearance/i }).click()
   await page.getByRole('button', { name: 'Dark' }).click()
   await page.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
 
@@ -223,6 +228,38 @@ test('keeps the dark home action and recurring panel easy to read', async ({ pag
   expect(await measuredContrast(page, '.recurring-panel strong', '.recurring-panel')).toBeGreaterThanOrEqual(4.5)
   expect(await measuredContrast(page, '.recurring-chip span', '.recurring-chip')).toBeGreaterThanOrEqual(4.5)
   await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-contrast.png`, fullPage: false })
+})
+
+test('keeps settings compact and opens focused views', async ({ page }, testInfo) => {
+  await onboard(page)
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('input[inputmode="decimal"]').fill('14.25')
+  await dialog.getByLabel('What was it for?').fill('Settings export check')
+  await dialog.getByRole('button', { name: 'Add expense' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /spending plan/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /appearance/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /categories/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /app & device/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /data & privacy/i })).toBeVisible()
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-settings-overview.png`, fullPage: true })
+
+  const appearance = page.getByRole('button', { name: /appearance/i })
+  await appearance.click()
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeFocused()
+  await page.getByRole('button', { name: 'Back to settings' }).click()
+  await expect(appearance).toBeFocused()
+
+  await page.getByRole('button', { name: /data & privacy/i }).click()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export all transactions' }).click()
+  expect((await downloadPromise).suggestedFilename()).toMatch(/^gentle-spend-all-transactions-\d{4}-\d{2}-\d{2}\.csv$/)
+  await page.getByRole('button', { name: 'Back to settings' }).click()
+  await page.getByRole('button', { name: /spending plan/i }).click()
+  await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
 })
 
 test('opens a direct income shortcut after onboarding and consumes the action', async ({ page }) => {
@@ -245,6 +282,7 @@ test('offers install guidance, browser prompting, and quick-action guidance', as
     window.dispatchEvent(event)
   })
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /app & device/i }).click()
 
   await page.getByRole('button', { name: 'Install GentleSpend' }).click()
   await expect.poll(() => page.evaluate(() => (window as typeof window & { installPrompted?: boolean }).installPrompted)).toBe(true)
