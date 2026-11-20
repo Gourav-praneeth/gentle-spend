@@ -18,8 +18,10 @@ export async function loadSnapshot(): Promise<AppSnapshot> {
   const [settings, categories, transactions, budgets, recurring, templates] = await Promise.all([
     db.settings.get('profile'), db.categories.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.recurring.toArray(), db.templates.toArray(),
   ])
+  const normalizedSettings = settings ? { ...settings, theme: 'light' as const, accentColor: normalizeAccentColor(settings.accentColor), updatedAt: settings.theme === 'light' ? settings.updatedAt : new Date().toISOString() } : undefined
+  if (normalizedSettings && settings?.theme !== 'light') await db.settings.put(normalizedSettings)
   return {
-    settings: settings ? { ...settings, accentColor: normalizeAccentColor(settings.accentColor) } : undefined,
+    settings: normalizedSettings,
     categories: categories.filter((item) => !item.deletedAt),
     transactions: transactions.filter((item) => !item.deletedAt).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
     budgets: budgets.filter((item) => !item.deletedAt),
@@ -31,7 +33,7 @@ export async function loadSnapshot(): Promise<AppSnapshot> {
 export async function finishOnboarding(currency: string, monthlyLimitMinor: number, categoryNames: string[]) {
   const now = new Date().toISOString()
   const settings: AppSettings = {
-    id: 'profile', currency, monthlyLimitMinor, onboardingComplete: true, theme: 'system', accentColor: DEFAULT_ACCENT_COLOR, recentCategoryIds: [], updatedAt: now,
+    id: 'profile', currency, monthlyLimitMinor, onboardingComplete: true, theme: 'light', accentColor: DEFAULT_ACCENT_COLOR, recentCategoryIds: [], updatedAt: now,
   }
   await db.transaction('rw', [db.settings, db.categories], async () => {
     await db.settings.put(settings)
@@ -42,7 +44,7 @@ export async function finishOnboarding(currency: string, monthlyLimitMinor: numb
 export async function updateSettings(changes: Partial<AppSettings>) {
   const current = await db.settings.get('profile')
   if (!current) return
-  const next = changes.accentColor ? { ...changes, accentColor: normalizeAccentColor(changes.accentColor) } : changes
+  const next = { ...changes, theme: 'light' as const, ...(changes.accentColor ? { accentColor: normalizeAccentColor(changes.accentColor) } : {}) }
   await db.settings.put({ ...current, ...next, updatedAt: new Date().toISOString() })
 }
 

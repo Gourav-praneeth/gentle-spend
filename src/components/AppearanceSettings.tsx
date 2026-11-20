@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Sun } from 'lucide-react'
 import { ACCENT_PRESETS, DEFAULT_ACCENT_COLOR, normalizeAccentColor, readableForeground } from '../lib/accent'
 import { updateSettings } from '../lib/repository'
 import type { AppSettings } from '../lib/types'
@@ -14,8 +14,8 @@ export function AppearanceSettings({ settings, onChanged }: { settings: AppSetti
 
   return <section aria-label="Appearance options" className="settings-detail-panel appearance-card">
     <div className="appearance-section">
-      <div className="appearance-label"><strong>Theme</strong><span>Use your device setting or choose one.</span></div>
-      <div className="theme-options" aria-label="Theme preference" role="group">{(['system', 'light', 'dark'] as const).map((theme) => <button aria-pressed={settings.theme === theme} className={settings.theme === theme ? 'active' : ''} key={theme} onClick={() => void save({ theme })} type="button">{theme[0].toUpperCase() + theme.slice(1)}</button>)}</div>
+      <div className="appearance-label"><strong>Appearance</strong><span>GentleSpend currently uses light mode on every device.</span></div>
+      <div className="light-mode-status"><Sun aria-hidden="true" size={18} /><div><strong>Light mode</strong><span>Dark and system modes are unavailable for now.</span></div></div>
     </div>
     <div className="appearance-section accent-section">
       <div className="appearance-label"><strong>App color</strong><span>Updates buttons, highlights, and focus states.</span></div>

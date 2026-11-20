@@ -199,7 +199,7 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
   const activeExpenses = categories.filter((item) => item.type === 'expense' && !item.archived).length
   const activeIncome = categories.filter((item) => item.type === 'income' && !item.archived).length
   const moneySummary = `${settings.currency} · ${new Intl.NumberFormat(undefined, { style: 'currency', currency: settings.currency, maximumFractionDigits: 0 }).format(settings.monthlyLimitMinor / 100)} monthly`
-  const appearanceSummary = `${settings.theme[0].toUpperCase() + settings.theme.slice(1)} theme · ${settings.accentColor.toUpperCase()}`
+  const appearanceSummary = `Light theme · ${settings.accentColor.toUpperCase()}`
 
   if (view !== 'overview') return <div className="settings-page settings-detail-view">
     <DetailHeader onBack={closeView} titleRef={detailTitleRef} view={view} />

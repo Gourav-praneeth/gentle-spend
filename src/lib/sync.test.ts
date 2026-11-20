@@ -64,7 +64,7 @@ describe('account synchronization', () => {
 
     await syncAll(user, { online: true, transport: cloud.transport })
 
-    expect(cloud.profile).toMatchObject({ id: user.id, currency: 'USD', monthly_limit_minor: 300000, accent_color: '#255F4B' })
+    expect(cloud.profile).toMatchObject({ id: user.id, currency: 'USD', monthly_limit_minor: 300000, theme: 'light', accent_color: '#255F4B' })
     expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ id: transaction.id, user_id: user.id, merchant: 'Market' }))
     expect((await db.settings.get('profile'))?.ownerId).toBe(user.id)
     expect((await db.transactions.get(transaction.id))?.ownerId).toBe(user.id)
@@ -82,7 +82,7 @@ describe('account synchronization', () => {
     await syncAll(user, { online: true, transport: cloud.transport })
 
     const snapshot = await loadSnapshot()
-    expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'dark', accentColor: '#8A3F5D' })
+    expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'light', accentColor: '#8A3F5D' })
     expect(snapshot.transactions).toHaveLength(1)
     expect(snapshot.transactions[0]).toMatchObject({ amountMinor: 4250, merchant: 'Market', ownerId: user.id })
   })

@@ -13,5 +13,6 @@ describe('app shell', () => {
     expect(screen.getByLabelText(/primary currency/i)).toHaveValue('USD')
     expect(screen.getByRole('option', { name: /indian rupee/i })).toHaveValue('INR')
     expect(screen.getByRole('option', { name: /philippine peso/i })).toHaveValue('PHP')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
   })
 })

@@ -46,7 +46,7 @@ Last updated: November 20, 2026
 - ✅ App currency selection for USD, INR, and Philippine peso (PHP), including safe relabeling of existing records without exchange-rate conversion.
 - ✅ Starting monthly spending plan.
 - ✅ Preferred starting category selection.
-- ✅ Appearance settings for system, light, and dark themes.
+- ✅ Light-mode-only appearance while dark and system themes are temporarily disabled.
 - ✅ Custom app colors with six accessible presets, a native color picker, immediate preview, offline persistence, and account sync.
 - ✅ Category creation, renaming, archiving, and color/icon customization after onboarding.
 - ✅ Safe typed-confirmation “start fresh” controls for local and synchronized data.
@@ -57,6 +57,7 @@ Last updated: November 20, 2026
 - ✅ Expense and income creation.
 - ✅ Amount, category, date, merchant/title, and optional note fields.
 - ✅ Transaction editing and soft deletion with undo.
+- ✅ Five-second undo window that dismisses automatically after transaction deletion.
 - ✅ Activity history grouped by date.
 - ✅ Search and transaction-type filters.
 - ✅ Category, month-shortcut, and custom date-range filters.

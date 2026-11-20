@@ -122,15 +122,15 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
   if (localRecords.some((item) => item?.ownerId && item.ownerId !== user.id)) throw new Error('This device is linked to another Google account. Sign back into that account before syncing.')
   const { data: profileData, error: profileError } = await transport.loadProfile()
   if (profileError) throw profileError
-  const remoteSettings: AppSettings | undefined = profileData ? { id: 'profile', ownerId: user.id, currency: String(profileData.currency), monthlyLimitMinor: Number(profileData.monthly_limit_minor), onboardingComplete: true, theme: profileData.theme as AppSettings['theme'], accentColor: normalizeAccentColor(profileData.accent_color), recentCategoryIds: [], updatedAt: String(profileData.updated_at), deletedAt: profileData.deleted_at ? String(profileData.deleted_at) : undefined } : undefined
+  const remoteSettings: AppSettings | undefined = profileData ? { id: 'profile', ownerId: user.id, currency: String(profileData.currency), monthlyLimitMinor: Number(profileData.monthly_limit_minor), onboardingComplete: true, theme: 'light', accentColor: normalizeAccentColor(profileData.accent_color), recentCategoryIds: [], updatedAt: String(profileData.updated_at), deletedAt: profileData.deleted_at ? String(profileData.deleted_at) : undefined } : undefined
   if (localSettings) {
-    const settings = remoteSettings ? pickLatest({ ...localSettings, ownerId: user.id }, remoteSettings) : { ...localSettings, ownerId: user.id }
-    const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: settings.theme, accent_color: normalizeAccentColor(settings.accentColor), updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
+    const settings = { ...(remoteSettings ? pickLatest({ ...localSettings, ownerId: user.id }, remoteSettings) : { ...localSettings, ownerId: user.id }), theme: 'light' as const }
+    const { error } = await transport.saveProfile({ id: user.id, currency: settings.currency, monthly_limit_minor: settings.monthlyLimitMinor, theme: 'light', accent_color: normalizeAccentColor(settings.accentColor), updated_at: settings.updatedAt, deleted_at: settings.deletedAt ?? null })
     if (error) throw error
     const { data: canonicalProfile, error: canonicalProfileError } = await transport.loadProfile()
     if (canonicalProfileError) throw canonicalProfileError
     if (!canonicalProfile) throw new Error('Cloud sync could not confirm your profile update.')
-    await database.settings.put({ id: 'profile', ownerId: user.id, currency: String(canonicalProfile.currency), monthlyLimitMinor: Number(canonicalProfile.monthly_limit_minor), onboardingComplete: true, theme: canonicalProfile.theme as AppSettings['theme'], accentColor: normalizeAccentColor(canonicalProfile.accent_color), recentCategoryIds: [], updatedAt: String(canonicalProfile.updated_at), deletedAt: canonicalProfile.deleted_at ? String(canonicalProfile.deleted_at) : undefined })
+    await database.settings.put({ id: 'profile', ownerId: user.id, currency: String(canonicalProfile.currency), monthlyLimitMinor: Number(canonicalProfile.monthly_limit_minor), onboardingComplete: true, theme: 'light', accentColor: normalizeAccentColor(canonicalProfile.accent_color), recentCategoryIds: [], updatedAt: String(canonicalProfile.updated_at), deletedAt: canonicalProfile.deleted_at ? String(canonicalProfile.deleted_at) : undefined })
   } else if (remoteSettings) {
     await database.settings.put(remoteSettings)
   }

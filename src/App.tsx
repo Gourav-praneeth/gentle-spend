@@ -18,6 +18,7 @@ type Page = 'Home' | 'Activity' | 'Budgets' | 'Insights' | 'Settings'
 const nav = [{ label: 'Home', icon: Home }, { label: 'Activity', icon: CreditCard }, { label: 'Budgets', icon: Target }, { label: 'Insights', icon: BarChart3 }, { label: 'Settings', icon: Settings }] as const
 const InsightsPage = lazy(() => import('./components/InsightsPage').then((module) => ({ default: module.InsightsPage })))
 const SettingsPage = lazy(() => import('./components/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const UNDO_WINDOW_MS = 5_000
 
 export default function App() {
   const { settings, categories, transactions, budgets, recurring, templates, loading, refresh } = useAppData()
@@ -40,19 +41,17 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const apply = () => {
-      if (!settings || settings.theme === 'system') delete root.dataset.theme
-      else root.dataset.theme = settings.theme
-      const mode = settings?.theme === 'dark' || (settings?.theme === 'system' && media?.matches) ? 'dark' : 'light'
-      const tokens = deriveAccentTokens(settings?.accentColor, mode)
-      for (const [name, value] of Object.entries(accentCssVariables(tokens))) root.style.setProperty(name, value)
-      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', tokens.themeColor)
-    }
-    apply()
-    if (settings?.theme === 'system') media?.addEventListener?.('change', apply)
-    return () => media?.removeEventListener?.('change', apply)
+    root.dataset.theme = 'light'
+    const tokens = deriveAccentTokens(settings?.accentColor, 'light')
+    for (const [name, value] of Object.entries(accentCssVariables(tokens))) root.style.setProperty(name, value)
+    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', tokens.themeColor)
   }, [settings])
+
+  useEffect(() => {
+    if (!deleted) return
+    const timeout = window.setTimeout(() => setDeleted(undefined), UNDO_WINDOW_MS)
+    return () => window.clearTimeout(timeout)
+  }, [deleted])
 
   useEffect(() => {
     if (!loading && settings?.onboardingComplete && previousPage.current !== page) {

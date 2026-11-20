@@ -11,25 +11,6 @@ async function onboard(page: Page, path = '/') {
   await expect(page.getByText('No transactions here yet.')).toBeVisible()
 }
 
-async function measuredContrast(page: Page, foregroundSelector: string, backgroundSelector = foregroundSelector) {
-  return page.evaluate(({ foregroundSelector, backgroundSelector }) => {
-    const foreground = document.querySelector(foregroundSelector)
-    const background = document.querySelector(backgroundSelector)
-    if (!foreground || !background) throw new Error('Could not find contrast target.')
-    const channels = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
-    const luminance = (value: string) => {
-      const [red, green, blue] = channels(value).map((channel) => {
-        const normalized = channel / 255
-        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-    }
-    const foregroundLuminance = luminance(getComputedStyle(foreground).color)
-    const backgroundLuminance = luminance(getComputedStyle(background).backgroundColor)
-    return (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) / (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
-  }, { foregroundSelector, backgroundSelector })
-}
-
 async function addTransaction(page: Page, input: { amount: string; merchant: string; date: string; type?: 'expense' | 'income' }) {
   await page.getByRole('button', { name: 'Add transaction' }).click()
   const dialog = page.getByRole('dialog')
@@ -93,6 +74,24 @@ test('filters activity by type, category, and date', async ({ page }) => {
   await page.getByLabel('Filter by date').selectOption('custom')
   await page.getByLabel('Filter to date').fill('2000-01-01')
   await expect(page.getByText('No transactions here yet.')).toBeVisible()
+})
+
+test('offers a short undo window and dismisses it automatically', async ({ page }) => {
+  await onboard(page)
+  await addTransaction(page, { amount: '9.50', merchant: 'Undo timer expense', date: new Date().toISOString().slice(0, 10) })
+
+  await page.getByRole('button', { name: 'Actions for Undo timer expense' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  const toast = page.locator('.undo-toast')
+  await expect(toast).toBeVisible()
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Undo timer expense')).toBeVisible()
+  await expect(toast).toBeHidden()
+
+  await page.getByRole('button', { name: 'Actions for Undo timer expense' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(toast).toBeVisible()
+  await expect(toast).toBeHidden({ timeout: 7_000 })
 })
 
 test('changes insight ranges and exports only the selected period', async ({ page }, testInfo) => {
@@ -161,7 +160,7 @@ test('requires confirmation and starts a fresh local workspace', async ({ page }
   await expect(page.getByRole('heading', { name: /make spending feel lighter/i })).toBeVisible()
 })
 
-test('customizes and persists the app color across themes', async ({ page }, testInfo) => {
+test('customizes and persists the app color in light mode', async ({ page }, testInfo) => {
   await onboard(page)
   await page.getByRole('button', { name: 'Add expense' }).click()
   let dialog = page.getByRole('dialog')
@@ -188,17 +187,15 @@ test('customizes and persists the app color across themes', async ({ page }, tes
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#7C3AED')
   const lightSoft = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim())
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim())).not.toBe(lightSoft)
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.+/)
-  await page.getByRole('button', { name: 'Dark' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-soft').trim())).toBe(lightSoft)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.screenshot({ path: `test-results/${testInfo.project.name}-appearance.png`, fullPage: true })
 
   await page.reload()
   await expect(page.getByRole('heading', { name: /your month, at a glance/i })).toBeVisible()
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#7C3AED')
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.locator('.hero-card.negative')).toHaveCSS('background-color', 'rgb(124, 76, 64)')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.locator('.hero-card.negative')).toBeVisible()
   await expect(page.locator('.amount.income')).toHaveCSS('color', 'rgb(56, 118, 87)')
 
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
@@ -207,27 +204,16 @@ test('customizes and persists the app color across themes', async ({ page }, tes
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim())).toBe('#255F4B')
 })
 
-test('keeps the dark home action and recurring panel easy to read', async ({ page }, testInfo) => {
+test('keeps light mode active when the device requests dark mode', async ({ page }, testInfo) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
   await onboard(page)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('button', { name: /appearance/i }).click()
-  await page.getByRole('button', { name: 'Dark' }).click()
-  await page.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
-
-  expect(await measuredContrast(page, '.hero-card button')).toBeGreaterThanOrEqual(4.5)
-  await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-home.png`, fullPage: false })
-
-  await page.getByRole('navigation').getByRole('button', { name: 'Activity' }).click()
-  await page.getByRole('button', { name: 'Create recurring' }).click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Name').fill('Rent')
-  await dialog.getByLabel('Amount').fill('1600')
-  await dialog.getByRole('button', { name: 'Create recurring' }).click()
-  await expect(page.getByText('Rent · $1,600.00 monthly')).toBeVisible()
-
-  expect(await measuredContrast(page, '.recurring-panel strong', '.recurring-panel')).toBeGreaterThanOrEqual(4.5)
-  expect(await measuredContrast(page, '.recurring-chip span', '.recurring-chip')).toBeGreaterThanOrEqual(4.5)
-  await page.screenshot({ path: `test-results/${testInfo.project.name}-dark-contrast.png`, fullPage: false })
+  await expect(page.getByText('Light mode', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Dark' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'System' })).toHaveCount(0)
+  await page.screenshot({ path: `test-results/${testInfo.project.name}-light-only-appearance.png`, fullPage: true })
 })
 
 test('keeps settings compact and opens focused views', async ({ page }, testInfo) => {
@@ -278,12 +264,7 @@ test('changes the app currency to Philippine peso without converting amounts', a
   await page.reload()
   await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click()
   await expect(page.getByRole('button', { name: /currency.*philippine peso.*php/i })).toBeVisible()
-  await page.getByRole('button', { name: /appearance/i }).click()
-  await page.getByRole('button', { name: 'Dark' }).click()
-  await page.getByRole('button', { name: 'Back to settings' }).click()
-  await page.getByRole('button', { name: /currency.*philippine peso.*php/i }).click()
-  await expect(page.getByRole('radio', { name: /philippine peso/i })).toBeChecked()
-  await page.screenshot({ path: `test-results/${testInfo.project.name}-currency-dark.png`, fullPage: true })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
 
 test('opens a direct income shortcut after onboarding and consumes the action', async ({ page }) => {

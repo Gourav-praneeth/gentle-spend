@@ -6,7 +6,7 @@ vi.mock('../lib/repository', () => ({ updateSettings: mocks.updateSettings }))
 
 import { AppearanceSettings } from './AppearanceSettings'
 
-const settings: AppSettings = { id: 'profile', currency: 'USD', monthlyLimitMinor: 250000, onboardingComplete: true, theme: 'system', accentColor: '#255F4B', recentCategoryIds: [], updatedAt: '2026-10-27T12:00:00.000Z' }
+const settings: AppSettings = { id: 'profile', currency: 'USD', monthlyLimitMinor: 250000, onboardingComplete: true, theme: 'light', accentColor: '#255F4B', recentCategoryIds: [], updatedAt: '2026-10-27T12:00:00.000Z' }
 
 describe('AppearanceSettings', () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.updateSettings.mockResolvedValue(undefined) })
@@ -16,6 +16,9 @@ describe('AppearanceSettings', () => {
     render(<AppearanceSettings settings={settings} onChanged={onChanged} />)
 
     expect(screen.getByRole('button', { name: 'Use Gentle green app color' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Light mode')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Dark' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'System' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /app color$/i })).toHaveLength(6)
     fireEvent.click(screen.getByRole('button', { name: 'Use Ocean app color' }))
 
@@ -34,16 +37,15 @@ describe('AppearanceSettings', () => {
     expect(screen.getByText('#B45309')).toBeInTheDocument()
   })
 
-  it('changes theme independently and resets to Gentle green', async () => {
+  it('keeps light mode fixed and resets to Gentle green', async () => {
     const onChanged = vi.fn().mockResolvedValue(undefined)
     render(<AppearanceSettings settings={{ ...settings, accentColor: '#8A3F5D' }} onChanged={onChanged} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
     fireEvent.click(screen.getByRole('button', { name: 'Reset to Gentle green' }))
 
     await waitFor(() => {
-      expect(mocks.updateSettings).toHaveBeenCalledWith({ theme: 'dark' })
       expect(mocks.updateSettings).toHaveBeenCalledWith({ accentColor: '#255F4B' })
     })
+    expect(mocks.updateSettings).not.toHaveBeenCalledWith(expect.objectContaining({ theme: expect.anything() }))
   })
 })

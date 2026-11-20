@@ -10,6 +10,7 @@ describe('local repository', () => {
     expect(snapshot.transactions).toHaveLength(0)
     expect(snapshot.budgets).toHaveLength(0)
     expect(snapshot.recurring).toHaveLength(0)
+    expect(snapshot.settings?.theme).toBe('light')
     expect(snapshot.settings?.accentColor).toBe('#255F4B')
     expect(snapshot.categories.filter((category) => category.type === 'income').map((category) => category.name).sort()).toEqual(['Other income', 'Salary'])
   })
@@ -24,6 +25,15 @@ describe('local repository', () => {
 
     await updateSettings({ accentColor: 'not-a-color' })
     expect((await loadSnapshot()).settings?.accentColor).toBe('#255F4B')
+  })
+
+  it('normalizes old theme preferences to light mode', async () => {
+    await db.settings.update('profile', { theme: 'dark' })
+    expect((await loadSnapshot()).settings?.theme).toBe('light')
+    expect((await db.settings.get('profile'))?.theme).toBe('light')
+
+    await updateSettings({ theme: 'system' })
+    expect((await db.settings.get('profile'))?.theme).toBe('light')
   })
 
   it('changes the app currency without changing stored amounts', async () => {
