@@ -14,32 +14,43 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<AppSnapshot>(initial)
   const [loading, setLoading] = useState(true)
   const hydration = useRef<Promise<void> | null>(null)
-  const refresh = useCallback(async () => {
+  const readLocal = useCallback(async () => {
     await materializeDueRecurring()
-    const next = await loadSnapshot()
+    return loadSnapshot()
+  }, [])
+  const showSnapshot = useCallback((next: AppSnapshot) => {
     setSnapshot(next)
     setLoading(false)
   }, [])
+  const refresh = useCallback(async () => showSnapshot(await readLocal()), [readLocal, showSnapshot])
   const hydrate = useCallback(async () => {
     if (hydration.current) return hydration.current
     const pending = (async () => {
+      const local = await readLocal()
+      const canOpenLocally = Boolean(local.settings?.onboardingComplete)
+      if (canOpenLocally) showSnapshot(local)
+      let syncStarted = false
       try {
         if (isCloudConfigured && navigator.onLine) {
           const [{ supabase }, { syncAll }] = await Promise.all([import('../lib/supabase'), import('../lib/sync')])
           if (!supabase) return
           const { data, error } = await supabase.auth.getSession()
           if (error) throw error
-          if (data.session?.user) await syncAll(data.session.user)
+          if (data.session?.user) {
+            syncStarted = true
+            await syncAll(data.session.user)
+          }
         }
       } catch (error) {
         console.warn('Cloud restore was unavailable; continuing with local data.', error)
       } finally {
-        await refresh()
+        if (syncStarted) await refresh()
+        else if (!canOpenLocally) showSnapshot(local)
       }
     })()
     hydration.current = pending
     try { await pending } finally { hydration.current = null }
-  }, [refresh])
+  }, [readLocal, refresh, showSnapshot])
   useEffect(() => {
     void hydrate()
     window.addEventListener('online', hydrate)

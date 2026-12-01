@@ -13,7 +13,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      // Resolve these files from public/ even when manifest URLs start with a deployment subpath.
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       manifest: createPwaManifest(base),
       workbox: {
         navigateFallback: `${base}index.html`,

@@ -3,6 +3,8 @@ import { db, type PocketPulseDB } from './db'
 import { supabase } from './supabase'
 import type { AppSettings, Category, CategoryBudget, RecurringRule, Transaction } from './types'
 import { normalizeAccentColor } from './accent'
+import type { EntityTable } from 'dexie'
+import { runWorkspaceSync } from './workspace-sync'
 
 export type SyncStatus = 'local' | 'syncing' | 'synced' | 'failed' | 'offline'
 export type SyncTable = 'categories' | 'category_budgets' | 'recurring_rules' | 'transactions'
@@ -21,7 +23,7 @@ export interface SyncOptions {
 }
 
 export function pickLatest<T extends { updatedAt: string }>(local: T, remote: T): T {
-  return remote.updatedAt > local.updatedAt ? remote : local
+  return Date.parse(remote.updatedAt) > Date.parse(local.updatedAt) ? remote : local
 }
 
 const snake = (item: Category | CategoryBudget | RecurringRule | Transaction, userId: string) => {
@@ -98,19 +100,40 @@ function resolveTransaction(existing: Transaction, incoming: Transaction): Trans
   return { ...latest, id: existing.id, createdAt: existing.createdAt }
 }
 
-async function putCanonicalTransactions(database: PocketPulseDB, items: Transaction[]) {
-  await database.transaction('rw', database.transactions, async () => {
-    const canonicalByOccurrence = new Map(items.filter((item) => item.recurrenceOccurrence).map((item) => [item.recurrenceOccurrence, item.id]))
-    const localItems = await database.transactions.toArray()
-    const duplicateIds = localItems
-      .filter((item) => item.recurrenceOccurrence && canonicalByOccurrence.get(item.recurrenceOccurrence) !== item.id)
-      .map((item) => item.id)
-    if (duplicateIds.length) await database.transactions.bulkDelete(duplicateIds)
-    await database.transactions.bulkPut(items)
+async function putCanonicalRows<T extends { id: string; updatedAt: string }>(database: PocketPulseDB, table: EntityTable<T, 'id'>, items: T[]) {
+  await database.transaction('rw', table, async () => {
+    const current = await table.where('id').anyOf(items.map((item) => item.id)).toArray()
+    const byId = new Map(current.map((item) => [item.id, item]))
+    await table.bulkPut(items.map((item) => {
+      const local = byId.get(item.id)
+      return local ? pickLatest(item, local) : item
+    }))
   })
 }
 
-export async function syncAll(user: User, options: SyncOptions = {}) {
+async function putCanonicalTransactions(database: PocketPulseDB, items: Transaction[]) {
+  await database.transaction('rw', database.transactions, async () => {
+    const canonical = new Map(items.map((item) => [transactionMergeKey(item), item]))
+    const localItems = await database.transactions.toArray()
+    const duplicateIds = []
+    for (const local of localItems) {
+      const key = transactionMergeKey(local)
+      const remote = canonical.get(key)
+      if (!remote) continue
+      canonical.set(key, resolveTransaction(remote, { ...local, ownerId: remote.ownerId }))
+      if (remote.id !== local.id) duplicateIds.push(local.id)
+    }
+    if (duplicateIds.length) await database.transactions.bulkDelete(duplicateIds)
+    await database.transactions.bulkPut([...canonical.values()])
+  })
+}
+
+export function syncAll(user: User, options: SyncOptions = {}) {
+  if (options.database && options.database !== db) return syncWorkspace(user, options)
+  return runWorkspaceSync(() => syncWorkspace(user, options))
+}
+
+async function syncWorkspace(user: User, options: SyncOptions) {
   const transport = options.transport ?? createSupabaseTransport()
   const database = options.database ?? db
   if (!transport) throw new Error('Cloud sync is not configured.')
@@ -130,13 +153,18 @@ export async function syncAll(user: User, options: SyncOptions = {}) {
     const { data: canonicalProfile, error: canonicalProfileError } = await transport.loadProfile()
     if (canonicalProfileError) throw canonicalProfileError
     if (!canonicalProfile) throw new Error('Cloud sync could not confirm your profile update.')
-    await database.settings.put({ id: 'profile', ownerId: user.id, currency: String(canonicalProfile.currency), monthlyLimitMinor: Number(canonicalProfile.monthly_limit_minor), onboardingComplete: true, theme: 'light', accentColor: normalizeAccentColor(canonicalProfile.accent_color), recentCategoryIds: [], updatedAt: String(canonicalProfile.updated_at), deletedAt: canonicalProfile.deleted_at ? String(canonicalProfile.deleted_at) : undefined })
+    await putCanonicalRows(database, database.settings, [{ id: 'profile', ownerId: user.id, currency: String(canonicalProfile.currency), monthlyLimitMinor: Number(canonicalProfile.monthly_limit_minor), onboardingComplete: true, theme: 'light', accentColor: normalizeAccentColor(canonicalProfile.accent_color), recentCategoryIds: [], updatedAt: String(canonicalProfile.updated_at), deletedAt: canonicalProfile.deleted_at ? String(canonicalProfile.deleted_at) : undefined }])
   } else if (remoteSettings) {
-    await database.settings.put(remoteSettings)
+    await putCanonicalRows(database, database.settings, [remoteSettings])
   }
-  await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => database.categories.bulkPut(items), user.id)
-  await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => database.budgets.bulkPut(items), user.id)
-  await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => database.recurring.bulkPut(items), user.id)
+  await mergeTable(transport, 'categories', localCategories, categoryFrom, (items) => putCanonicalRows(database, database.categories, items), user.id)
+  await mergeTable(transport, 'category_budgets', localBudgets, budgetFrom, (items) => putCanonicalRows(database, database.budgets, items), user.id)
+  await mergeTable(transport, 'recurring_rules', localRecurring, recurringFrom, (items) => putCanonicalRows(database, database.recurring, items), user.id)
   await mergeTable(transport, 'transactions', localTransactions, transactionFrom, (items) => putCanonicalTransactions(database, items), user.id, { key: transactionMergeKey, resolve: resolveTransaction })
-  if (localTemplates.some((item) => !item.ownerId)) await database.templates.bulkPut(localTemplates.map((item) => ({ ...item, ownerId: user.id })))
+  const unownedTemplates = localTemplates.filter((item) => !item.ownerId)
+  if (unownedTemplates.length) {
+    await database.templates.where('id').anyOf(unownedTemplates.map((item) => item.id)).modify((item) => {
+      item.ownerId ??= user.id
+    })
+  }
 }

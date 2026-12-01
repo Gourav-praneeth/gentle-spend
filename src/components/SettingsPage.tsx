@@ -23,6 +23,7 @@ import { currencyDetails, isSupportedCurrency, supportedCurrencies, type Support
 import { formatMoney } from '../lib/money'
 import { changeCurrency } from '../lib/repository'
 import { clearCloudData, clearLocalData } from '../lib/reset'
+import { runWorkspaceReset } from '../lib/workspace-sync'
 import { buildAuthRedirectUrl, isCloudConfigured, supabase } from '../lib/supabase'
 import { syncAll, type SyncStatus } from '../lib/sync'
 import type { AppSettings, Category, Transaction } from '../lib/types'
@@ -180,12 +181,15 @@ export function SettingsPage({ settings, categories, transactions, onChanged, on
     if (confirmation !== 'DELETE') return
     setResetting(true); setResetError('')
     try {
-      if (resetScope === 'everywhere') {
-        if (!session?.user || !supabase) throw new Error('Sign in before clearing synced data.')
-        await clearCloudData(supabase, session.user.id)
-      }
-      if (session && supabase) await supabase.auth.signOut()
-      await clearLocalData(); setResetOpen(false); await onChanged()
+      await runWorkspaceReset(async () => {
+        if (resetScope === 'everywhere') {
+          if (!session?.user || !supabase) throw new Error('Sign in before clearing synced data.')
+          await clearCloudData(supabase, session.user.id)
+        }
+        if (supabase) await supabase.auth.signOut()
+        await clearLocalData()
+      })
+      setResetOpen(false); await onChanged()
     } catch (error) { setResetError(error instanceof Error ? error.message : 'Your data could not be cleared.'); setResetting(false) }
   }
 

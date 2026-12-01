@@ -1,7 +1,9 @@
 import type { User } from '@supabase/supabase-js'
 import { db, PocketPulseDB } from './db'
 import { finishOnboarding, loadSnapshot, saveTransaction } from './repository'
+import { clearLocalData } from './reset'
 import { pickLatest, syncAll, type SyncTable, type SyncTransport } from './sync'
+import { runWorkspaceReset } from './workspace-sync'
 
 const user = { id: '27559750-23b1-45cc-9160-1d2a9a1de8b5', email: 'gourav.finance@gmail.com' } as User
 
@@ -85,6 +87,53 @@ describe('account synchronization', () => {
     expect(snapshot.settings).toMatchObject({ ownerId: user.id, monthlyLimitMinor: 250000, theme: 'light', accentColor: '#8A3F5D' })
     expect(snapshot.transactions).toHaveLength(1)
     expect(snapshot.transactions[0]).toMatchObject({ amountMinor: 4250, merchant: 'Market', ownerId: user.id })
+  })
+
+  it('preserves edits and new recurring entries made during a background sync', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const category = (await loadSnapshot()).categories[0]
+    const transaction = await saveTransaction({ type: 'expense', amountMinor: 1299, currency: 'USD', categoryId: category.id, merchant: 'Market', note: '', occurredAt: '2026-10-27T12:00:00.000Z' })
+    const cloud = makeTransport()
+    const transport: SyncTransport = {
+      ...cloud.transport,
+      async saveRows(table, rows) {
+        if (table === 'transactions') {
+          await db.transactions.update(transaction.id, { merchant: 'Edited during sync', updatedAt: '2099-10-27T12:00:00.000Z' })
+          await saveTransaction({ ...transaction, id: undefined, recurrenceOccurrence: 'rule-one:2026-10-27' })
+        }
+        return cloud.transport.saveRows(table, rows)
+      },
+    }
+
+    await syncAll(user, { online: true, transport })
+
+    expect(await db.transactions.get(transaction.id)).toMatchObject({ merchant: 'Edited during sync' })
+    expect(await db.transactions.where('recurrenceOccurrence').equals('rule-one:2026-10-27').count()).toBe(1)
+
+    await syncAll(user, { online: true, transport: cloud.transport })
+    expect(cloud.rows.transactions).toContainEqual(expect.objectContaining({ id: transaction.id, merchant: 'Edited during sync' }))
+  })
+
+  it('clears local data after an in-flight sync and blocks new syncs during the reset', async () => {
+    await finishOnboarding('USD', 300000, ['Groceries'])
+    const cloud = makeTransport()
+    let releaseSync!: () => void
+    const wait = new Promise<void>((resolve) => { releaseSync = resolve })
+    const loadProfile = vi.fn(async () => {
+      await wait
+      return cloud.transport.loadProfile()
+    })
+    const options = { online: true, transport: { ...cloud.transport, loadProfile } }
+    const syncing = syncAll(user, options)
+    await vi.waitFor(() => expect(loadProfile).toHaveBeenCalled())
+
+    const resetting = runWorkspaceReset(clearLocalData)
+    await expect(syncAll(user, options)).rejects.toThrow(/reset/)
+    releaseSync()
+    await Promise.all([syncing, resetting])
+
+    expect(await db.settings.get('profile')).toBeUndefined()
+    expect(await db.categories.count()).toBe(0)
   })
 
   it('restores the newest records on a second device without creating duplicates', async () => {

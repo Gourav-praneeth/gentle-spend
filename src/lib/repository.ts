@@ -166,6 +166,8 @@ export async function materializeDueRecurring(today = calendarDate()) {
     if (!dates.length) continue
     const occurrenceIds = new Map(await Promise.all(dates.map(async (date) => [date, await recurringOccurrenceId(rule.id, date)] as const)))
     await db.transaction('rw', [db.transactions, db.recurring], async () => {
+      const current = await db.recurring.get(rule.id)
+      if (!current || current.updatedAt !== rule.updatedAt || current.nextDueDate !== rule.nextDueDate) return
       for (const date of dates) {
         const occurrence = `${rule.id}:${date}`
         if (await db.transactions.where('recurrenceOccurrence').equals(occurrence).first()) continue
